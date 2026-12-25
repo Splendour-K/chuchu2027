@@ -1038,13 +1038,15 @@ body:has(.adm-shell, .adm-gate) {
 
 .status-pending,
 .status-past_due,
-.status-paused {
+.status-paused,
+.status-new {
   background: var(--adm-warn-bg);
   border-color: #fde68a !important;
   color: #92400e !important;
 }
 
-.status-processing {
+.status-processing,
+.status-in_progress {
   background: var(--adm-info-bg);
   border-color: #bae6fd !important;
   color: #075985 !important;
@@ -1053,7 +1055,8 @@ body:has(.adm-shell, .adm-gate) {
 .status-paid,
 .status-completed,
 .status-delivered,
-.status-active {
+.status-active,
+.status-replied {
   background: var(--adm-ok-bg);
   border-color: #bbf7d0 !important;
   color: #166534 !important;
@@ -1061,10 +1064,22 @@ body:has(.adm-shell, .adm-gate) {
 
 .status-cancelled,
 .status-refunded,
-.status-expired {
+.status-expired,
+.status-archived {
   background: var(--adm-err-bg);
   border-color: #fecaca !important;
   color: #991b1b !important;
+}
+
+.adm-msg-body {
+  white-space: pre-wrap;
+  background: var(--adm-bg);
+  border: 1px solid var(--adm-border);
+  border-radius: var(--adm-radius-sm);
+  padding: 12px 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--adm-text);
 }
 
 /* ==========================================================================

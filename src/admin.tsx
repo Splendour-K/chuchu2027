@@ -13,6 +13,7 @@ import {
   Lock,
   LogOut,
   Menu,
+  MessageSquare,
   Package,
   Plus,
   RefreshCw,
@@ -31,9 +32,11 @@ import { formatMarketMoney } from './region'
 import { useCatalog } from './catalog'
 import {
   ADMIN_ROLES,
+  CONTACT_MESSAGE_STATUSES,
   isSafeMediaUrl,
   isSupabaseConfigured,
   normalizeAdminRole,
+  normalizeContactMessageStatus,
   normalizeOrderItems,
   normalizeOrderStatus,
   normalizeSubscriptionStatus,
@@ -42,8 +45,10 @@ import {
   supabase,
   uploadProductMedia,
   type AdminRole,
+  type ContactMessageStatus,
   type DbAdminUser,
   type DbAuditLog,
+  type DbContactMessage,
   type DbOrder,
   type DbProduct,
   type DbSecurityEvent,
@@ -77,6 +82,7 @@ import './admin.css'
 type AdminSection =
   | 'overview'
   | 'orders'
+  | 'messages'
   | 'products'
   | 'customers'
   | 'subscriptions'
@@ -594,6 +600,7 @@ function AdminConsole({
   const [products, setProducts] = useState<DbProduct[]>([])
   const [orders, setOrders] = useState<DbOrder[]>([])
   const [subscriptions, setSubscriptions] = useState<DbSubscription[]>([])
+  const [contactMessages, setContactMessages] = useState<DbContactMessage[]>([])
   const [adminTeam, setAdminTeam] = useState<DbAdminUser[]>([])
   const [auditLogs, setAuditLogs] = useState<DbAuditLog[]>([])
   const [securityEvents, setSecurityEvents] = useState<DbSecurityEvent[]>([])
@@ -601,6 +608,7 @@ function AdminConsole({
     extendedProducts: false,
     extendedOrders: false,
     subscriptionsTable: false,
+    messagesTable: false,
     adminUsersTable: false,
     auditTable: false,
   })
@@ -642,6 +650,10 @@ function AdminConsole({
   const [subDrawerOpen, setSubDrawerOpen] = useState(false)
   const [subForm, setSubForm] = useState<SubscriptionFormState>(emptySubForm)
   const [savingSub, setSavingSub] = useState(false)
+
+  const [msgSearch, setMsgSearch] = useState('')
+  const [msgFilter, setMsgFilter] = useState<'all' | ContactMessageStatus>('all')
+  const [selectedMessage, setSelectedMessage] = useState<DbContactMessage | null>(null)
 
   // Security / MFA / Team states
   const [enrollData, setEnrollData] = useState<{
@@ -713,14 +725,21 @@ function AdminConsole({
         created_at: row.created_at ? String(row.created_at) : undefined,
       }))
 
-      // 3. Optional SaaS tables (subscriptions, admin_users, audit_logs, security_events)
-      const [subsRes, teamRes, auditRes, secRes] = await Promise.all([
+      // 3. Optional SaaS tables (subscriptions, contact_messages, admin_users, audit_logs, security_events)
+      const [subsRes, msgsRes, teamRes, auditRes, secRes] = await Promise.all([
         supabase
           .from('subscriptions')
           .select(
             'id, customer_name, customer_email, customer_phone, plan_name, product_name, cadence, amount, currency, status, next_billing_at, created_at',
           )
           .order('created_at', { ascending: false }),
+        supabase
+          .from('contact_messages')
+          .select(
+            'id, reference_code, topic, target_email, sender_name, sender_email, sender_phone, message, status, created_at',
+          )
+          .order('created_at', { ascending: false })
+          .limit(120),
         supabase
           .from('admin_users')
           .select('id, email, full_name, role, is_active, mfa_enforced, last_login_at, created_at')
@@ -746,6 +765,15 @@ function AdminConsole({
             ...(s as DbSubscription),
             amount: Number((s as DbSubscription).amount || 0),
             status: normalizeSubscriptionStatus((s as DbSubscription).status),
+          })),
+        )
+      }
+
+      if (!msgsRes.error && Array.isArray(msgsRes.data)) {
+        setContactMessages(
+          msgsRes.data.map((m) => ({
+            ...(m as DbContactMessage),
+            status: normalizeContactMessageStatus((m as DbContactMessage).status),
           })),
         )
       }
@@ -780,6 +808,7 @@ function AdminConsole({
         extendedProducts: hasExtProducts,
         extendedOrders: hasExtOrders,
         subscriptionsTable: !subsRes.error,
+        messagesTable: !msgsRes.error,
         adminUsersTable: !teamRes.error,
         auditTable: !auditRes.error && !secRes.error,
       })
@@ -934,6 +963,22 @@ function AdminConsole({
     if (subFilter === 'all') return subscriptions
     return subscriptions.filter((s) => s.status === subFilter)
   }, [subscriptions, subFilter])
+
+  const unreadMessagesCount = contactMessages.filter((m) => m.status === 'new').length
+
+  const filteredMessages = useMemo(() => {
+    const q = msgSearch.trim().toLowerCase()
+    return contactMessages.filter((m) => {
+      if (msgFilter !== 'all' && m.status !== msgFilter) return false
+      if (!q) return true
+      return (
+        m.sender_name.toLowerCase().includes(q) ||
+        m.sender_email.toLowerCase().includes(q) ||
+        m.reference_code.toLowerCase().includes(q) ||
+        m.message.toLowerCase().includes(q)
+      )
+    })
+  }, [contactMessages, msgSearch, msgFilter])
 
   // Handlers
   function openCreateProduct() {
@@ -1239,6 +1284,39 @@ function AdminConsole({
     await loadAllData()
   }
 
+  async function handleContactMessageStatus(
+    msg: DbContactMessage,
+    nextStatus: ContactMessageStatus,
+  ) {
+    if (!supabase || !perms.canManageOrders || msg.status === nextStatus) return
+    setContactMessages((prev) =>
+      prev.map((m) => (m.id === msg.id ? { ...m, status: nextStatus } : m)),
+    )
+    if (selectedMessage?.id === msg.id) {
+      setSelectedMessage({ ...msg, status: nextStatus })
+    }
+    const { error } = await supabase
+      .from('contact_messages')
+      .update({ status: nextStatus })
+      .eq('id', msg.id)
+    if (error) {
+      setContactMessages((prev) =>
+        prev.map((m) => (m.id === msg.id ? { ...m, status: msg.status } : m)),
+      )
+      setNotice({ kind: 'err', text: error.message })
+      return
+    }
+    await recordAuditLog({
+      actorEmail: userEmail,
+      actorRole: role,
+      action: 'contact.status_change',
+      targetType: 'contact_message',
+      targetId: msg.reference_code,
+      details: { from: msg.status, to: nextStatus },
+    })
+    setNotice({ kind: 'ok', text: `Message ${msg.reference_code} marked ${nextStatus.replace('_', ' ')}.` })
+  }
+
   async function handleStartMfaEnroll() {
     setNotice(null)
     const res = await enrollTotpFactor('ChuChu Softies Authenticator')
@@ -1455,6 +1533,7 @@ function AdminConsole({
   const navItems: Array<{ id: AdminSection; label: string; icon: typeof LayoutDashboard }> = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'orders', label: 'Orders', icon: ShoppingBag },
+    { id: 'messages', label: 'Messages', icon: MessageSquare },
     { id: 'products', label: 'Products', icon: Package },
     { id: 'customers', label: 'Customers', icon: Users },
     { id: 'subscriptions', label: 'Subscriptions', icon: Repeat },
@@ -1501,9 +1580,11 @@ function AdminConsole({
             const badge =
               item.id === 'orders' && pendingOrdersCount > 0
                 ? pendingOrdersCount
-                : item.id === 'security' && (!mfaState || mfaState.verifiedFactors.length === 0)
-                  ? '!'
-                  : null
+                : item.id === 'messages' && unreadMessagesCount > 0
+                  ? unreadMessagesCount
+                  : item.id === 'security' && (!mfaState || mfaState.verifiedFactors.length === 0)
+                    ? '!'
+                    : null
             return (
               <button
                 key={item.id}
@@ -2348,6 +2429,115 @@ function AdminConsole({
             </div>
           )}
 
+          {/* ======================== CONTACT MESSAGES ======================== */}
+          {section === 'messages' && (
+            <div className="adm-stack">
+              <div className="adm-toolbar">
+                <div className="adm-search-box">
+                  <Search size={16} />
+                  <input
+                    type="search"
+                    placeholder="Search sender name, email, reference, or message…"
+                    value={msgSearch}
+                    onChange={(e) => setMsgSearch(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="adm-filter-strip" role="group" aria-label="Filter contact messages">
+                {(['all', ...CONTACT_MESSAGE_STATUSES] as const).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    className={msgFilter === st ? 'adm-filter active' : 'adm-filter'}
+                    onClick={() => setMsgFilter(st)}
+                  >
+                    {st === 'all' ? `All (${contactMessages.length})` : st.replace('_', ' ')}
+                  </button>
+                ))}
+              </div>
+
+              {!schemaFlags.messagesTable ? (
+                <div className="adm-empty-box">
+                  <p>
+                    Run the updated <code>supabase_setup.sql</code> in Supabase SQL Editor to
+                    activate the <code>contact_messages</code> inbox table.
+                  </p>
+                </div>
+              ) : filteredMessages.length === 0 ? (
+                <div className="adm-empty-box">
+                  <p>No customer messages match your filter.</p>
+                </div>
+              ) : (
+                <section className="adm-panel">
+                  <div className="adm-table-wrap">
+                    <table className="adm-table">
+                      <thead>
+                        <tr>
+                          <th>Reference</th>
+                          <th>Sender</th>
+                          <th>Topic</th>
+                          <th>Status</th>
+                          <th>Received</th>
+                          <th className="adm-num">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredMessages.map((msg) => (
+                          <tr key={msg.id}>
+                            <td className="adm-mono">{msg.reference_code}</td>
+                            <td>
+                              <div className="adm-cell-stack">
+                                <strong>{msg.sender_name}</strong>
+                                <span>{msg.sender_email}</span>
+                              </div>
+                            </td>
+                            <td>{msg.topic}</td>
+                            <td>
+                              {perms.canManageOrders ? (
+                                <select
+                                  aria-label={`Status for message ${msg.reference_code}`}
+                                  className={`adm-status-select status-${msg.status}`}
+                                  value={msg.status}
+                                  onChange={(e) =>
+                                    void handleContactMessageStatus(
+                                      msg,
+                                      e.target.value as ContactMessageStatus,
+                                    )
+                                  }
+                                >
+                                  {CONTACT_MESSAGE_STATUSES.map((st) => (
+                                    <option key={st} value={st}>
+                                      {st.replace('_', ' ')}
+                                    </option>
+                                  ))}
+                                </select>
+                              ) : (
+                                <span className={`adm-status status-${msg.status}`}>
+                                  {msg.status.replace('_', ' ')}
+                                </span>
+                              )}
+                            </td>
+                            <td className="adm-mono">{formatDateTime(msg.created_at)}</td>
+                            <td className="adm-num">
+                              <button
+                                type="button"
+                                className="adm-link"
+                                onClick={() => setSelectedMessage(msg)}
+                              >
+                                Read
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
+
           {/* ======================== SECURITY & AUDIT ======================== */}
           {section === 'security' && (
             <div className="adm-stack">
@@ -2744,6 +2934,12 @@ function AdminConsole({
                     <span>Audit &amp; Security Tables</span>
                     <strong className={schemaFlags.auditTable ? 'adm-ok-text' : 'adm-warn-text'}>
                       {schemaFlags.auditTable ? 'Active' : 'Session buffer'}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>Contact Inbox Table</span>
+                    <strong className={schemaFlags.messagesTable ? 'adm-ok-text' : 'adm-warn-text'}>
+                      {schemaFlags.messagesTable ? 'Active' : 'Run SQL setup'}
                     </strong>
                   </div>
                   <div>
@@ -3158,6 +3354,95 @@ function AdminConsole({
                 </button>
               </div>
             </form>
+          </aside>
+        </div>
+      )}
+
+      {/* ======================== MESSAGE DETAIL DRAWER ======================== */}
+      {selectedMessage && (
+        <div className="adm-drawer-backdrop" onClick={() => setSelectedMessage(null)}>
+          <aside
+            className="adm-drawer"
+            aria-label="Customer message"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="adm-drawer-head">
+              <div>
+                <span className="adm-muted">Message reference</span>
+                <h2>{selectedMessage.reference_code}</h2>
+              </div>
+              <button
+                type="button"
+                className="adm-icon-btn"
+                aria-label="Close message"
+                onClick={() => setSelectedMessage(null)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="adm-drawer-body">
+              <div className="adm-detail-block">
+                <span className="adm-muted">From</span>
+                <strong>{selectedMessage.sender_name}</strong>
+                <a className="adm-link" href={`mailto:${selectedMessage.sender_email}`}>
+                  {selectedMessage.sender_email}
+                </a>
+                {selectedMessage.sender_phone && (
+                  <a className="adm-link" href={`tel:${selectedMessage.sender_phone}`}>
+                    {selectedMessage.sender_phone}
+                  </a>
+                )}
+                <span className="adm-muted">
+                  Routed to {selectedMessage.target_email} · {formatDateTime(selectedMessage.created_at)}
+                </span>
+              </div>
+
+              {perms.canManageOrders && (
+                <div className="adm-detail-block">
+                  <label>
+                    Status
+                    <select
+                      value={selectedMessage.status}
+                      onChange={(e) =>
+                        void handleContactMessageStatus(
+                          selectedMessage,
+                          e.target.value as ContactMessageStatus,
+                        )
+                      }
+                    >
+                      {CONTACT_MESSAGE_STATUSES.map((st) => (
+                        <option key={st} value={st}>
+                          {st.replace('_', ' ')}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              )}
+
+              <div className="adm-detail-block">
+                <span className="adm-muted">Message</span>
+                <p className="adm-msg-body">{selectedMessage.message}</p>
+              </div>
+
+              <div className="adm-drawer-foot">
+                <a
+                  className="adm-btn adm-btn-primary"
+                  href={`mailto:${selectedMessage.sender_email}?subject=${encodeURIComponent(
+                    `Re: ChuChu Softies (${selectedMessage.reference_code})`,
+                  )}`}
+                >
+                  Reply via email
+                </a>
+                <button
+                  type="button"
+                  className="adm-btn adm-btn-secondary"
+                  onClick={() => setSelectedMessage(null)}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
           </aside>
         </div>
       )}

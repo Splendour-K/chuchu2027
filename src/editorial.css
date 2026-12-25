@@ -1205,10 +1205,67 @@
   outline: 2px solid var(--brand-deep);
   outline-offset: -1px;
 }
+.contact-form input.is-invalid,
+.contact-form textarea.is-invalid {
+  border-color: var(--brand-deep);
+  background: #fff9fb;
+}
+.contact-req {
+  color: var(--brand-deep);
+}
+.contact-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.contact-char-count {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.contact-field-error {
+  font-size: 0.84rem;
+  font-weight: 550;
+  color: var(--brand-deep);
+}
+.contact-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.contact-spam-check {
+  padding: 0.9em 1em;
+  background: var(--light);
+  border: 1px solid var(--rule);
+}
+.contact-spam-check input {
+  max-width: 140px;
+}
+.contact-error-box {
+  padding: 1em 1.15em;
+  background: #fff5f7;
+  border: 1px solid var(--brand-deep);
+}
 .contact-error {
   color: var(--brand-deep);
   font-size: 0.95rem;
   font-weight: 560;
+}
+.contact-submit-btn {
+  justify-content: space-between;
+}
+.contact-spin {
+  animation: contactSpin 0.85s linear infinite;
+}
+@keyframes contactSpin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 .contact-confirm {
   padding: 1.2em 1.4em;
@@ -1216,11 +1273,29 @@
   border: 1px solid var(--rule);
   font-size: 0.94rem;
 }
+.contact-confirm-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 0.45em;
+  color: var(--ink);
+}
+.contact-ok-icon {
+  color: #16a34a;
+  flex-shrink: 0;
+}
 .confirm-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 1.4em;
   margin-top: 0.65em;
+}
+@media (max-width: 640px) {
+  .contact-form input,
+  .contact-form select,
+  .contact-form textarea {
+    font-size: 16px;
+  }
 }
 .contact-details {
   display: flex;

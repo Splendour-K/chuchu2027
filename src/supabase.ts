@@ -157,6 +157,39 @@ export type DbSecurityEvent = {
   source?: 'database' | 'session'
 }
 
+export type ContactTopic = 'order' | 'partnership' | 'creator' | 'general'
+export type ContactMessageStatus = 'new' | 'in_progress' | 'replied' | 'archived'
+
+export const CONTACT_MESSAGE_STATUSES: readonly ContactMessageStatus[] = [
+  'new',
+  'in_progress',
+  'replied',
+  'archived',
+]
+
+export type DbContactMessage = {
+  id: string
+  reference_code: string
+  topic: ContactTopic
+  target_email: string
+  sender_name: string
+  sender_email: string
+  sender_phone: string
+  message: string
+  status: ContactMessageStatus
+  created_at: string
+}
+
+export type DbContactMessageInsert = Omit<DbContactMessage, 'id' | 'created_at'>
+
+export function normalizeContactMessageStatus(raw: unknown): ContactMessageStatus {
+  const val = String(raw ?? '').toLowerCase()
+  if (val === 'in_progress') return 'in_progress'
+  if (val === 'replied') return 'replied'
+  if (val === 'archived') return 'archived'
+  return 'new'
+}
+
 export function isSafeMediaUrl(raw: string): boolean {
   const value = raw.trim()
   if (!value) return false

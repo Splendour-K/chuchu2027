@@ -223,6 +223,44 @@ create policy "Log login security events"
     )
   );
 
+-- 6b. Customer Contact Messages Inbox (public submit with validation, admin review only)
+create table if not exists public.contact_messages (
+  id uuid primary key default gen_random_uuid(),
+  reference_code text not null,
+  topic text not null check (topic in ('order', 'partnership', 'creator', 'general')),
+  target_email text not null,
+  sender_name text not null check (char_length(trim(sender_name)) between 2 and 120),
+  sender_email text not null check (char_length(trim(sender_email)) between 5 and 160),
+  sender_phone text default '',
+  message text not null check (char_length(trim(message)) between 10 and 3000),
+  status text not null default 'new' check (status in ('new', 'in_progress', 'replied', 'archived')),
+  created_at timestamptz not null default now()
+);
+
+alter table public.contact_messages enable row level security;
+
+drop policy if exists "Visitors can submit contact messages" on public.contact_messages;
+create policy "Visitors can submit contact messages"
+  on public.contact_messages
+  for insert
+  to anon, authenticated
+  with check (status = 'new');
+
+drop policy if exists "Admin can view contact messages" on public.contact_messages;
+create policy "Admin can view contact messages"
+  on public.contact_messages
+  for select
+  to authenticated
+  using (public.is_admin());
+
+drop policy if exists "Admin can update contact messages" on public.contact_messages;
+create policy "Admin can update contact messages"
+  on public.contact_messages
+  for update
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
 -- 7. Optional Supabase Storage bucket & policies for product media uploads
 insert into storage.buckets (id, name, public)
 values ('product-images', 'product-images', true)
