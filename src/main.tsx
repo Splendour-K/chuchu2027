@@ -93,6 +93,78 @@ function App() {
   useStorefrontMotion(location.pathname)
   const main = useRef<HTMLElement>(null)
   const key = useRef(location.key)
+  const headerRef = useRef<HTMLElement>(null)
+  const [headerHidden, setHeaderHidden] = useState(false)
+  const [headerScrolled, setHeaderScrolled] = useState(false)
+
+  useEffect(() => {
+    setHeaderHidden(false)
+  }, [location.pathname])
+
+  useEffect(() => {
+    let lastY = Math.max(0, window.scrollY || window.pageYOffset || 0)
+    let deltaAccum = 0
+    let rafId = 0
+
+    const update = () => {
+      rafId = 0
+      const currentY = Math.max(0, window.scrollY || window.pageYOffset || 0)
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+      setHeaderScrolled(currentY > 12)
+
+      if (
+        panel !== null ||
+        document.getElementById('intro') ||
+        headerRef.current?.contains(document.activeElement)
+      ) {
+        setHeaderHidden(false)
+        deltaAccum = 0
+        lastY = currentY
+        return
+      }
+
+      if (currentY <= 72) {
+        setHeaderHidden(false)
+        deltaAccum = 0
+        lastY = currentY
+        return
+      }
+
+      const diff = currentY - lastY
+      lastY = currentY
+
+      // Ignore bottom rubber-band bounce on mobile/trackpads
+      if (maxScroll > 0 && currentY >= maxScroll - 6 && diff < 0) {
+        return
+      }
+
+      if (diff === 0) return
+
+      if ((diff > 0 && deltaAccum < 0) || (diff < 0 && deltaAccum > 0)) {
+        deltaAccum = 0
+      }
+      deltaAccum += diff
+
+      if (deltaAccum >= 14) {
+        setHeaderHidden(true)
+        deltaAccum = 0
+      } else if (deltaAccum <= -10) {
+        setHeaderHidden(false)
+        deltaAccum = 0
+      }
+    }
+
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(update)
+    }
+
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      if (rafId) window.cancelAnimationFrame(rafId)
+    }
+  }, [panel])
 
   useEffect(() => {
     return () => {
@@ -204,7 +276,17 @@ function App() {
       <a className="skip" href="#main">
         Jump to main content
       </a>
-      <header>
+      <header
+        ref={headerRef}
+        className={[
+          'site-header',
+          headerScrolled ? 'is-scrolled' : '',
+          headerHidden ? 'is-hidden' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        onFocusCapture={() => setHeaderHidden(false)}
+      >
         <Link to="/" className="mark" aria-label="ChuChu Softies home">
           <img
             className="brand-logo"
