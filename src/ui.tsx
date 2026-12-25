@@ -174,10 +174,12 @@ export function Grid({ items }: { items: Product[] }) {
         const pricing = getMarketPricing(p.pricing, market)
         const many = p.sizes.length > 1
         const activeSize = picked[p.id] || p.sizes[0]
+        const outOfStock = p.inventoryStatus === 'out_of_stock'
         return (
-          <article key={p.id} className="card">
+          <article key={p.id} className={outOfStock ? 'card card-out' : 'card'}>
             <Link to={'/product/' + p.id} className="card-link">
               <div className="swapper">
+                {outOfStock && <span className="stock-badge">Out of stock</span>}
                 <Flat p={p} lazy />
               </div>
               <div className="card-caption">
@@ -192,14 +194,16 @@ export function Grid({ items }: { items: Product[] }) {
                   )}
                 </span>
                 <span className="muted">
-                  {pricing.savings !== null
-                    ? `Save ${pricing.savingsLabel?.replace(' vs. buying separately', '').replace('Save ', '')} · ${p.packContents}`
-                    : `${p.packContents} · ${p.priceUnit}`}
+                  {outOfStock
+                    ? 'Currently unavailable'
+                    : pricing.savings !== null
+                      ? `Save ${pricing.savingsLabel?.replace(' vs. buying separately', '').replace('Save ', '')} · ${p.packContents}`
+                      : `${p.packContents} · ${p.priceUnit}`}
                 </span>
               </div>
             </Link>
             <div className="card-buy">
-              {many && (
+              {many && !outOfStock && (
                 <div className="card-sizes" role="group" aria-label={`Select size for ${p.name}`}>
                   {p.sizes.map((s) => (
                     <button
@@ -217,13 +221,19 @@ export function Grid({ items }: { items: Product[] }) {
                 <button
                   type="button"
                   className="card-add"
+                  disabled={outOfStock}
                   onClick={() => add(p, activeSize, 1, { openBag: false })}
                 >
-                  {pricing.price !== null ? 'Add to bag' : 'Add for quote'}
+                  {outOfStock
+                    ? 'Out of stock'
+                    : pricing.price !== null
+                      ? 'Add to bag'
+                      : 'Add for quote'}
                 </button>
                 <button
                   type="button"
                   className="card-quick-buy"
+                  disabled={outOfStock}
                   onClick={() => quickBuy(p, activeSize, 1)}
                 >
                   Buy now

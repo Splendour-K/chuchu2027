@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
-import { contactInfo, pieces, socialLinks } from './collection'
+import { contactInfo, socialLinks } from './collection'
 import { getMarketPricing, useRegion } from './region'
+import { useCatalog } from './catalog'
 import { Icon } from './ui'
 
 const deliveryOptions = [
@@ -84,8 +85,9 @@ export function DeliveryPage() {
 
 export function FaqPage() {
   const { market, config, formatMoney } = useRegion()
-  const pants = pieces.find((p) => p.id === 'menstrual-pants')
-  const bundle = pieces.find((p) => p.id === 'pants-pads-bundle')
+  const { products } = useCatalog()
+  const pants = products.find((p) => p.line === 'Menstrual pants')
+  const bundle = products.find((p) => p.line === 'Bundles')
   const pantsPricing = pants ? getMarketPricing(pants.pricing, market) : null
   const bundlePricing = bundle ? getMarketPricing(bundle.pricing, market) : null
 

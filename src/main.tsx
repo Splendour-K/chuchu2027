@@ -15,9 +15,6 @@ import {
   categories,
   categoryPath,
   contactInfo,
-  pieces,
-  product,
-  searchPieces,
   socialLinks,
   type Product,
 } from './collection'
@@ -37,6 +34,8 @@ import {
   useRegion,
   type MarketCode,
 } from './region'
+import { CatalogProvider, useCatalog } from './catalog'
+import { AdminPage } from './admin'
 
 type Panel = 'Search' | 'Bag' | 'Menu' | 'Shop' | 'Size guide' | 'Orders & support' | 'Privacy'
 type Item = { id: string; size: string; qty: number }
@@ -55,9 +54,15 @@ const bagKey = 'chuchusofties.bag.v2'
 function getBag(): Item[] {
   try {
     const raw = JSON.parse(localStorage.getItem(bagKey) || '[]')
+    if (!Array.isArray(raw)) return []
     return raw.filter(
       (i: Item) =>
-        product(i.id)?.sizes.includes(i.size) && Number.isSafeInteger(i.qty) && i.qty > 0,
+        typeof i?.id === 'string' &&
+        i.id.length > 0 &&
+        typeof i?.size === 'string' &&
+        i.size.length > 0 &&
+        Number.isSafeInteger(i.qty) &&
+        i.qty > 0,
     )
   } catch {
     return []
@@ -66,13 +71,19 @@ function getBag(): Item[] {
 
 function App() {
   const { market, config, setMarket, formatMoney } = useRegion()
+  const { products, findProduct } = useCatalog()
   const navigate = useNavigate()
   const [panel, open] = useState<Panel | null>(null)
   const [bag, setBag] = useState(getBag)
   const [storageError, setError] = useState(false)
   const [toast, setToast] = useState<{ label: string } | null>(null)
   const toastTimer = useRef<number | null>(null)
-  const lines = bag.map((i) => ({ ...i, p: product(i.id)! }))
+  const lines = bag
+    .map((i) => {
+      const p = findProduct(i.id)
+      return p ? { ...i, p } : null
+    })
+    .filter((entry): entry is Line => Boolean(entry))
   const hasUnpricedItems = lines.some((i) => getMarketPricing(i.p.pricing, market).price === null)
   const total = hasUnpricedItems
     ? null
@@ -92,7 +103,7 @@ function App() {
   useLayoutEffect(() => {
     const path = location.pathname
     const id = path.split('/').at(-1)
-    const item = path.startsWith('/product/') ? product(id) : undefined
+    const item = path.startsWith('/product/') ? findProduct(id) : undefined
     const label =
       item?.name ||
       categories.find((c) => categoryPath(c) === path) ||
@@ -107,6 +118,7 @@ function App() {
           '/faq': 'FAQ',
           '/returns': 'Returns, hygiene & privacy',
           '/checkout': 'Checkout',
+          '/admin': 'Admin Dashboard',
         } as Record<string, string>
       )[path] ||
       'Page missing'
@@ -126,15 +138,20 @@ function App() {
                 : path === '/returns'
                   ? 'ChuChu Softies returns, intimate care hygiene policy, damaged order replacement, and privacy information.'
                   : contactInfo.mission)
+    const canonicalUrl = `${contactInfo.siteUrl}${path === '/' ? '/' : path}`
     document.querySelector('meta[name="description"]')?.setAttribute('content', description)
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', canonicalUrl)
+    document.querySelector('meta[property="og:url"]')?.setAttribute('content', canonicalUrl)
     document.querySelector('meta[property="og:title"]')?.setAttribute('content', document.title)
     document.querySelector('meta[property="og:description"]')?.setAttribute('content', description)
+    document.querySelector('meta[name="twitter:title"]')?.setAttribute('content', document.title)
+    document.querySelector('meta[name="twitter:description"]')?.setAttribute('content', description)
     if (key.current !== location.key) {
       open(null)
       main.current?.focus({ preventScroll: true })
       key.current = location.key
     }
-  }, [location])
+  }, [location, findProduct])
 
   useEffect(() => {
     try {
@@ -251,6 +268,7 @@ function App() {
             <Link to="/faq">FAQ</Link>
             <Link to="/returns">Returns &amp; privacy</Link>
             <button onClick={() => open('Size guide')}>Size &amp; pack guide</button>
+            <Link to="/admin">Admin</Link>
           </div>
           <button
             className="arrow"
@@ -435,7 +453,7 @@ function App() {
                   </tr>
                 </thead>
                 <tbody>
-                  {pieces.map((item) => {
+                  {products.map((item) => {
                     const mp = getMarketPricing(item.pricing, market)
                     return (
                       <tr key={item.id}>
@@ -463,7 +481,7 @@ function App() {
               </p>
               <p>
                 {(() => {
-                  const bundle = pieces.find((item) => item.id === 'pants-pads-bundle')
+                  const bundle = products.find((item) => item.line === 'Bundles')
                   const mp = bundle ? getMarketPricing(bundle.pricing, market) : null
                   if (mp && mp.savings !== null && mp.price !== null && mp.compareAt !== null) {
                     return `Save ${formatMoney(mp.savings)} with the Pants + Pads Bundle (${formatMoney(mp.price)} vs. ${formatMoney(mp.compareAt)} separately). `
@@ -589,8 +607,9 @@ function Drawer({
 
 function Search() {
   const { market } = useRegion()
+  const { products, searchProducts } = useCatalog()
   const [query, set] = useState('')
-  const matches = searchPieces(query)
+  const matches = searchProducts(query)
   return (
     <>
       <input
@@ -602,7 +621,7 @@ function Search() {
       />
       <p role="status">
         {!query
-          ? `All ${pieces.length} products`
+          ? `All ${products.length} products`
           : matches.length
             ? matches.length + (matches.length === 1 ? ' match' : ' matches')
             : 'Nothing found. Try “tampons”, “pants”, “300mm”, “360mm”, or “bundle”.'}
@@ -614,7 +633,7 @@ function Search() {
             <Flat p={p} />
             <div>
               {p.name}
-              <p>{p.packContents}</p>
+              <p>{p.inventoryStatus === 'out_of_stock' ? 'Out of stock' : p.packContents}</p>
             </div>
             <span className="tabular">{mp.price !== null ? mp.priceLabel : 'On request'}</span>
           </Link>
@@ -625,6 +644,10 @@ function Search() {
 }
 
 const router = createBrowserRouter([
+  {
+    path: '/admin',
+    element: <AdminPage />,
+  },
   {
     path: '/',
     element: <App />,
@@ -648,7 +671,9 @@ const router = createBrowserRouter([
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <RegionProvider>
-      <RouterProvider router={router} />
+      <CatalogProvider>
+        <RouterProvider router={router} />
+      </CatalogProvider>
     </RegionProvider>
   </StrictMode>,
 )

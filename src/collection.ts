@@ -348,6 +348,7 @@ export const categoryPath = (category: string) => categorySlugs[category] || '/s
 
 export const contactInfo = {
   domain: 'chuchusofties.com',
+  siteUrl: 'https://chuchusofties.com',
   email: 'info@chuchusofties.com',
   socialsEmail: 'socials@chuchusofties.com',
   phone: '+234 912 986 1697',

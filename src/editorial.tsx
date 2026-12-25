@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom'
-import { contactInfo, customerReviews, mediaVideos, pieces } from './collection'
+import { contactInfo, customerReviews, mediaVideos } from './collection'
 import { AmbientVideo, Grid, Heading, Icon, Photo, Wordmark } from './ui'
 import { PartnersSection } from './partners'
 import { useRegion } from './region'
+import { useCatalog } from './catalog'
 
 export function Home() {
   const { config } = useRegion()
+  const { products } = useCatalog()
   return (
     <>
       <section className="cover">
@@ -48,7 +50,7 @@ export function Home() {
             {config.country} store ({config.currency}) · Diapers and panty liners coming soon
           </span>
           <Link to="/shop" className="arrow">
-            Shop all {pieces.length} products <Icon name="upRight" />
+            Shop all {products.length} products <Icon name="upRight" />
           </Link>
         </div>
       </section>
@@ -57,7 +59,7 @@ export function Home() {
         <Heading title="Our essentials" to="/shop">
           View all
         </Heading>
-        <Grid items={pieces} />
+        <Grid items={products} />
       </section>
 
       <section className="tribe-lookbook" aria-labelledby="tribe-heading">

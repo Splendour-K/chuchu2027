@@ -6,13 +6,11 @@ import {
   contactInfo,
   customerReviews,
   mediaVideos,
-  pieces,
-  product,
-  selectPieces,
   type Product,
 } from './collection'
 import { AmbientVideo, Flat, Grid, Heading, Icon, Photo } from './ui'
 import { getMarketPricing, useRegion } from './region'
+import { useCatalog } from './catalog'
 import {
   generateOrderReference,
   getActivePaymentGateway,
@@ -20,6 +18,7 @@ import {
   type CheckoutMethodId,
   type CheckoutSessionResult,
 } from './payments'
+import { supabase, type DbOrderInsert, type OrderItemJson } from './supabase'
 import type { Store } from './main'
 
 export function Missing() {
@@ -35,12 +34,13 @@ export function Missing() {
 
 export function Shop() {
   const { market, config } = useRegion()
+  const { products, loading } = useCatalog()
   const { category } = useParams()
   const [params, set] = useSearchParams()
   const path = category ? '/shop/' + category : '/shop'
   const title = categories.find((c) => categoryPath(c) === path)
   if (!title) return <Missing />
-  const items = pieces.filter((p) => !category || p.line === title)
+  const items = [...products.filter((p) => !category || p.line === title)]
   const sort = params.get('sort')
   if (sort === 'asc' || sort === 'desc') {
     items.sort((a, b) => {
@@ -78,7 +78,11 @@ export function Shop() {
           </select>
         </label>
       </div>
-      <Grid items={items} />
+      {loading && products.length === 0 ? (
+        <p className="muted">Loading live products…</p>
+      ) : (
+        <Grid items={items} />
+      )}
       <p className="catalog-note">
         Prices shown exclusively in {config.currency} ({config.symbol}) for {config.country} ·
         Guest checkout, no account needed. Diapers and panty liners are coming soon.
@@ -89,19 +93,22 @@ export function Shop() {
 
 export function ProductPage() {
   const { id } = useParams()
-  const p = product(id)
-  return p ? <ProductView key={id} p={p} /> : <Missing />
+  const { findProduct } = useCatalog()
+  const p = findProduct(id)
+  return p ? <ProductView key={p.id} p={p} /> : <Missing />
 }
 
 function ProductView({ p }: { p: Product }) {
   const { market, config, formatMoney } = useRegion()
   const { open, add, quickBuy } = useOutletContext<Store>()
+  const { selectProductsByIds } = useCatalog()
   const paymentConfig = getMarketPaymentConfig(market)
   const [size, choose] = useState(p.sizes[0])
   const [qty, setQty] = useState(1)
   const [error, warn] = useState(false)
+  const outOfStock = p.inventoryStatus === 'out_of_stock'
   const many = p.sizes.length > 1
-  const related = selectPieces(p.relatedIds)
+  const related = selectProductsByIds(p.relatedIds)
   const matchingReview = customerReviews.find((r) => r.productId === p.id)
   const mp = getMarketPricing(p.pricing, market)
   const lineTotal = mp.price !== null ? mp.price * qty : null
@@ -109,6 +116,7 @@ function ProductView({ p }: { p: Product }) {
   const quickWaHref = `${contactInfo.whatsappHref}?text=${encodeURIComponent(quickWaMsg)}`
 
   function handleAdd() {
+    if (outOfStock) return
     if (!size) {
       warn(true)
       return
@@ -117,6 +125,7 @@ function ProductView({ p }: { p: Product }) {
   }
 
   function handleBuyNow() {
+    if (outOfStock) return
     if (!size) {
       warn(true)
       return
@@ -128,6 +137,7 @@ function ProductView({ p }: { p: Product }) {
     <>
       <div className="product product-has-sticky">
         <div className="product-media-frame">
+          {outOfStock && <span className="stock-badge stock-badge-lg">Out of stock</span>}
           <Flat p={p} />
         </div>
         <section>
@@ -141,8 +151,14 @@ function ProductView({ p }: { p: Product }) {
             {mp.compareAtLabel && <s className="price-compare">{mp.compareAtLabel}</s>}
             {mp.price !== null && <span className="muted">{p.priceUnit}</span>}
           </div>
-          {mp.savingsLabel && <p className="savings-note">{mp.savingsLabel}</p>}
-          {mp.price === null && (
+          {outOfStock && (
+            <p className="size-note">
+              This product is currently out of stock. Message us on WhatsApp to ask when it will be
+              restocked.
+            </p>
+          )}
+          {!outOfStock && mp.savingsLabel && <p className="savings-note">{mp.savingsLabel}</p>}
+          {!outOfStock && mp.price === null && (
             <p className="size-note">
               {config.country} pricing in {config.currency} ({config.symbol}) is being updated. Add
               items to your bag or message us on WhatsApp for a direct {config.symbol} quote.
@@ -158,8 +174,12 @@ function ProductView({ p }: { p: Product }) {
               <dt>{p.optionLabel}</dt>
               <dd>{p.optionValue}</dd>
             </div>
+            <div>
+              <dt>Availability</dt>
+              <dd>{outOfStock ? 'Out of stock' : 'In stock'}</dd>
+            </div>
           </dl>
-          {many && (
+          {many && !outOfStock && (
             <>
               <div className="row">
                 <span>{p.variantLabel}</span>
@@ -194,7 +214,7 @@ function ProductView({ p }: { p: Product }) {
               <button
                 type="button"
                 aria-label="Decrease quantity"
-                disabled={qty <= 1}
+                disabled={outOfStock || qty <= 1}
                 onClick={() => setQty((n) => Math.max(1, n - 1))}
               >
                 <Icon name="minus" />
@@ -203,18 +223,34 @@ function ProductView({ p }: { p: Product }) {
               <button
                 type="button"
                 aria-label="Increase quantity"
+                disabled={outOfStock}
                 onClick={() => setQty((n) => Math.min(50, n + 1))}
               >
                 <Icon name="plus" />
               </button>
             </div>
-            <button type="button" className="secondary-btn row buy-add-btn" onClick={handleAdd}>
-              {lineTotal !== null ? `Add to bag — ${formatMoney(lineTotal)}` : 'Add for quote'}{' '}
-              <Icon name="plus" />
+            <button
+              type="button"
+              className="secondary-btn row buy-add-btn"
+              disabled={outOfStock}
+              onClick={handleAdd}
+            >
+              {outOfStock
+                ? 'Out of stock'
+                : lineTotal !== null
+                  ? `Add to bag — ${formatMoney(lineTotal)}`
+                  : 'Add for quote'}{' '}
+              {!outOfStock && <Icon name="plus" />}
             </button>
           </div>
-          <button type="button" className="solid buy-now-btn row" onClick={handleBuyNow}>
-            Buy now · Guest checkout <Icon name="right" />
+          <button
+            type="button"
+            className="solid buy-now-btn row"
+            disabled={outOfStock}
+            onClick={handleBuyNow}
+          >
+            {outOfStock ? 'Currently unavailable' : 'Buy now · Guest checkout'}{' '}
+            {!outOfStock && <Icon name="right" />}
           </button>
           <p className="buy-reassurance">
             {paymentConfig.summary} · or{' '}
@@ -269,14 +305,20 @@ function ProductView({ p }: { p: Product }) {
       {/* Sticky mobile quick-buy bar */}
       <div className="sticky-buy-bar" aria-label="Quick purchase actions">
         <div className="sticky-buy-meta">
-          <span className="sticky-buy-price">{lineTotal !== null ? formatMoney(lineTotal) : mp.priceLabel}</span>
-          {many && <span className="muted">Size {size} · Qty {qty}</span>}
+          <span className="sticky-buy-price">
+            {lineTotal !== null ? formatMoney(lineTotal) : mp.priceLabel}
+          </span>
+          {outOfStock ? (
+            <span className="muted">Out of stock</span>
+          ) : (
+            many && <span className="muted">Size {size} · Qty {qty}</span>
+          )}
         </div>
         <div className="sticky-buy-actions">
-          <button type="button" className="secondary-btn" onClick={handleAdd}>
-            Add
+          <button type="button" className="secondary-btn" disabled={outOfStock} onClick={handleAdd}>
+            {outOfStock ? 'Unavailable' : 'Add'}
           </button>
-          <button type="button" className="solid" onClick={handleBuyNow}>
+          <button type="button" className="solid" disabled={outOfStock} onClick={handleBuyNow}>
             Buy now
           </button>
         </div>
@@ -297,7 +339,13 @@ function ProductView({ p }: { p: Product }) {
           </div>
           <div className="product-lifestyle-tile">
             <Photo
-              frame={p.line === 'Tampons' ? 'portraitPink' : p.line === 'Bundles' ? 'tribeOverhead' : 'portraitWall1'}
+              frame={
+                p.line === 'Tampons'
+                  ? 'portraitPink'
+                  : p.line === 'Bundles'
+                    ? 'tribeOverhead'
+                    : 'portraitWall1'
+              }
               className="portrait-cover"
             />
           </div>
@@ -317,19 +365,21 @@ export function Checkout() {
   const location = useLocation()
   const gateway = getActivePaymentGateway()
   const paymentConfig = getMarketPaymentConfig(market)
-  const [name, setName] = useState('')
-  const [contact, setContact] = useState('')
-  const [address, setAddress] = useState('')
+  const [customerName, setCustomerName] = useState('')
+  const [customerEmail, setCustomerEmail] = useState('')
+  const [customerPhone, setCustomerPhone] = useState('')
   const [notes, setNotes] = useState('')
   const [method, setMethod] = useState<CheckoutMethodId>('whatsapp')
   const [submitting, setSubmitting] = useState(false)
+  const [savedOrderRef, setSavedOrderRef] = useState<string | null>(null)
+  const [savedToDb, setSavedToDb] = useState(false)
   const [sessionResult, setSessionResult] = useState<Exclude<
     CheckoutSessionResult,
     { status: 'redirect' }
   > | null>(null)
   const [formError, setFormError] = useState('')
 
-  if (!lines.length)
+  if (!lines.length && !savedOrderRef)
     return (
       <section className="empty">
         <h1>Your bag is empty</h1>
@@ -346,6 +396,8 @@ export function Checkout() {
         return sum + (mp.savings ? mp.savings * l.qty : 0)
       }, 0)
 
+  const activeRef = savedOrderRef || sessionResult?.reference || ''
+
   const summaryBody = [
     `Hello ChuChu Softies (${config.country}),`,
     '',
@@ -360,12 +412,12 @@ export function Checkout() {
     total !== null
       ? `Order subtotal (${config.currency}): ${formatMoney(total)}`
       : `Please share total quote in ${config.currency} (${config.symbol}).`,
-    sessionResult?.reference ? `Order ref: ${sessionResult.reference}` : '',
+    activeRef ? `Order ref: ${activeRef}` : '',
     '',
-    name ? `Name: ${name}` : '',
-    contact ? `Phone / Email: ${contact}` : '',
-    address ? `Delivery address / city: ${address}` : '',
-    notes ? `Notes: ${notes}` : '',
+    customerName ? `Name: ${customerName}` : '',
+    customerEmail ? `Email: ${customerEmail}` : '',
+    customerPhone ? `Phone: ${customerPhone}` : '',
+    notes ? `Notes / City: ${notes}` : '',
   ]
     .filter(Boolean)
     .join('\n')
@@ -376,42 +428,100 @@ export function Checkout() {
     `ChuChu Softies Order (${config.country}) — ${totalLabel}`,
   )}&body=${encodeURIComponent(summaryBody)}`
 
-  async function handleBachsCheckout() {
+  function validateCustomer(): boolean {
+    if (!customerName.trim()) {
+      setFormError('Please enter your full name.')
+      return false
+    }
+    const email = customerEmail.trim()
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setFormError('Please enter a valid email address.')
+      return false
+    }
+    if (!customerPhone.trim() || customerPhone.trim().length < 7) {
+      setFormError('Please enter a valid phone or WhatsApp number.')
+      return false
+    }
+    return true
+  }
+
+  async function saveOrderToSupabase(reference: string): Promise<boolean> {
+    if (!supabase) return false
+    const itemsPayload: OrderItemJson[] = lines.map((l) => ({
+      product_id: l.p.id,
+      name: l.p.name,
+      size: l.size,
+      qty: l.qty,
+      unit_price: getMarketPricing(l.p.pricing, market).price,
+    }))
+
+    const orderPayload: DbOrderInsert = {
+      customer_name: customerName.trim(),
+      customer_email: customerEmail.trim(),
+      customer_phone: customerPhone.trim(),
+      items: itemsPayload,
+      total_amount: total !== null ? total : 0,
+      payment_reference: reference,
+      status: 'pending',
+    }
+
+    const { error } = await supabase.from('orders').insert(orderPayload)
+    if (error) {
+      throw new Error(error.message)
+    }
+    return true
+  }
+
+  async function handleSubmitOrder() {
     setFormError('')
-    if (!name.trim() || !contact.trim() || !address.trim()) {
-      setFormError('Please enter your name, phone or email, and delivery city before continuing.')
-      return
-    }
+    if (!validateCustomer()) return
+
     setSubmitting(true)
-    const reference = generateOrderReference(market)
-    const origin = window.location.origin
-    const result = await gateway.createCheckoutSession({
-      market,
-      currency: config.currency,
-      amount: total,
-      reference,
-      customer: {
-        name: name.trim(),
-        contact: contact.trim(),
-        address: address.trim(),
-        notes: notes.trim() || undefined,
-      },
-      items: lines.map((l) => ({
-        productId: l.p.id,
-        name: l.p.name,
-        size: l.size,
-        qty: l.qty,
-        unitPrice: getMarketPricing(l.p.pricing, market).price,
-      })),
-      successUrl: `${origin}/checkout?status=success&ref=${encodeURIComponent(reference)}`,
-      cancelUrl: `${origin}/checkout?status=cancelled`,
-    })
-    setSubmitting(false)
-    if (result.status === 'redirect') {
-      window.location.assign(result.checkoutUrl)
-      return
+    const reference = savedOrderRef || generateOrderReference(market)
+
+    try {
+      const inserted = await saveOrderToSupabase(reference)
+      setSavedOrderRef(reference)
+      setSavedToDb(inserted)
+
+      if (method === 'bachs') {
+        const origin = window.location.origin
+        const result = await gateway.createCheckoutSession({
+          market,
+          currency: config.currency,
+          amount: total,
+          reference,
+          customer: {
+            name: customerName.trim(),
+            contact: `${customerEmail.trim()} / ${customerPhone.trim()}`,
+            address: notes.trim() || config.country,
+            notes: notes.trim() || undefined,
+          },
+          items: lines.map((l) => ({
+            productId: l.p.id,
+            name: l.p.name,
+            size: l.size,
+            qty: l.qty,
+            unitPrice: getMarketPricing(l.p.pricing, market).price,
+          })),
+          successUrl: `${origin}/checkout?status=success&ref=${encodeURIComponent(reference)}`,
+          cancelUrl: `${origin}/checkout?status=cancelled`,
+        })
+        if (result.status === 'redirect') {
+          window.location.assign(result.checkoutUrl)
+          return
+        }
+        setSessionResult(result)
+      }
+    } catch (err) {
+      setFormError(
+        err instanceof Error
+          ? `Could not save order: ${err.message}. You can still send it directly on WhatsApp below.`
+          : 'Could not save order. Please try WhatsApp checkout below.',
+      )
+    } finally {
+      setSubmitting(false)
     }
-    setSessionResult(result)
   }
 
   return (
@@ -461,52 +571,58 @@ export function Checkout() {
           </div>
         </div>
         <article>
-          <h2>Delivery &amp; payment</h2>
+          <h2>Customer &amp; payment details</h2>
           <div className="inquiry-fields">
             <label>
               Full name
               <input
                 autoComplete="name"
-                value={name}
+                value={customerName}
                 onChange={(e) => {
-                  setName(e.target.value)
+                  setCustomerName(e.target.value)
                   if (formError) setFormError('')
                 }}
                 placeholder="Your full name"
               />
             </label>
             <label>
-              Phone (WhatsApp) or email
+              Email address
               <input
-                autoComplete="tel"
-                value={contact}
+                type="email"
+                autoComplete="email"
+                value={customerEmail}
                 onChange={(e) => {
-                  setContact(e.target.value)
+                  setCustomerEmail(e.target.value)
                   if (formError) setFormError('')
                 }}
-                placeholder={market === 'GH' ? '+233 ... or email' : '+234 ... or email'}
+                placeholder="you@example.com"
               />
             </label>
             <label>
-              Delivery address / city
+              Phone number (WhatsApp)
               <input
-                autoComplete="street-address"
-                value={address}
+                type="tel"
+                autoComplete="tel"
+                value={customerPhone}
                 onChange={(e) => {
-                  setAddress(e.target.value)
+                  setCustomerPhone(e.target.value)
                   if (formError) setFormError('')
                 }}
-                placeholder={market === 'GH' ? 'e.g. East Legon, Accra' : 'e.g. Gwarinpa, Abuja'}
+                placeholder={market === 'GH' ? '+233 ...' : '+234 ...'}
               />
             </label>
           </div>
           <details className="optional-note">
-            <summary>Add delivery note (optional)</summary>
+            <summary>Add delivery city or note (optional)</summary>
             <input
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Preferred delivery window or Menstrual Pants size check"
-              aria-label="Delivery notes"
+              placeholder={
+                market === 'GH'
+                  ? 'e.g. East Legon, Accra or size note'
+                  : 'e.g. Gwarinpa, Abuja or size note'
+              }
+              aria-label="Delivery city or notes"
             />
           </details>
 
@@ -526,7 +642,7 @@ export function Checkout() {
               />
               <div>
                 <strong>Order &amp; pay on WhatsApp</strong>
-                <span>Fastest right now · Confirm delivery &amp; pay directly with our team</span>
+                <span>Saves your order as pending &amp; opens WhatsApp with your reference</span>
               </div>
             </label>
             <label className={method === 'bachs' ? 'payment-option active' : 'payment-option'}>
@@ -558,10 +674,15 @@ export function Checkout() {
             </p>
           )}
 
-          {sessionResult && (
+          {savedOrderRef ? (
             <div className="gateway-status" role="status">
               <p>
-                <strong>Order ref: {sessionResult.reference}</strong> · {sessionResult.message}
+                <strong>Order ref: {savedOrderRef}</strong> · Status: <strong>pending</strong>
+                <br />
+                {savedToDb
+                  ? 'Your order has been saved to our database.'
+                  : 'Ready to send directly to our team.'}{' '}
+                {sessionResult ? sessionResult.message : 'Tap below to confirm delivery & payment.'}
               </p>
               <a
                 className="solid whatsapp-cta row"
@@ -569,35 +690,24 @@ export function Checkout() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Complete this order on WhatsApp ({totalLabel}) <Icon name="upRight" />
+                Send order on WhatsApp ({totalLabel}) <Icon name="upRight" />
               </a>
             </div>
-          )}
-
-          {!sessionResult && (
+          ) : (
             <div className="checkout-actions">
-              {method === 'whatsapp' ? (
-                <a
-                  className="solid whatsapp-cta row"
-                  href={whatsappOrderHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Order on WhatsApp ({totalLabel}) <Icon name="upRight" />
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  className="solid row"
-                  disabled={submitting}
-                  onClick={handleBachsCheckout}
-                >
-                  {submitting
-                    ? `Preparing ${paymentConfig.gatewayName} checkout…`
-                    : `Continue to ${paymentConfig.gatewayName} (${totalLabel})`}{' '}
-                  <Icon name="right" />
-                </button>
-              )}
+              <button
+                type="button"
+                className={method === 'whatsapp' ? 'solid whatsapp-cta row' : 'solid row'}
+                disabled={submitting}
+                onClick={handleSubmitOrder}
+              >
+                {submitting
+                  ? 'Saving order…'
+                  : method === 'whatsapp'
+                    ? `Place order (${totalLabel})`
+                    : `Save order & pay via ${paymentConfig.gatewayName} (${totalLabel})`}{' '}
+                <Icon name="right" />
+              </button>
               <a className="secondary-btn row" href={mailto}>
                 Send order by email <Icon name="upRight" />
               </a>
