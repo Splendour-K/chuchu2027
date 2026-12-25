@@ -54,14 +54,26 @@ function mapDbProductToStoreProduct(row: DbProduct, index: number): Product {
   const matched = matchFallbackByName(row.name)
   const numericPrice = Number(row.price)
   const safePrice = Number.isFinite(numericPrice) && numericPrice >= 0 ? numericPrice : null
+  const numericGhs =
+    row.price_ghs !== null && row.price_ghs !== undefined ? Number(row.price_ghs) : Number.NaN
+  const safeGhsPrice = Number.isFinite(numericGhs) && numericGhs >= 0 ? numericGhs : null
   const safeImage = isSafeMediaUrl(row.image_url || '')
     ? row.image_url.trim()
     : matched?.image || '/assets/aistudio/_300mm_sanitary_pads_cb689215.png'
 
+  const rawCat = row.category?.trim()
+  const resolvedLine: CategoryLine =
+    rawCat === 'Tampons' ||
+    rawCat === 'Menstrual pants' ||
+    rawCat === 'Sanitary pads' ||
+    rawCat === 'Bundles'
+      ? rawCat
+      : matched?.line || inferCategory(row.name || '')
+
   return {
     id: row.id,
     name: row.name?.trim() || 'ChuChu Softies Product',
-    line: matched?.line || inferCategory(row.name || ''),
+    line: resolvedLine,
     packContents: matched?.packContents || 'Retail pack',
     optionLabel: matched?.optionLabel || 'Option',
     optionValue: matched?.optionValue || 'Standard',
@@ -70,9 +82,8 @@ function mapDbProductToStoreProduct(row: DbProduct, index: number): Product {
         price: safePrice,
         compareAt: matched?.pricing.NG.compareAt ?? null,
       },
-      // Ghana pricing remains pending until multi-currency columns are added in Supabase.
       GH: {
-        price: null,
+        price: safeGhsPrice,
       },
     },
     priceUnit: matched?.priceUnit || 'per pack',
@@ -110,15 +121,25 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     setLoading(true)
     setError(null)
     try {
-      const { data, error: queryError } = await supabase
+      let rows: DbProduct[] = []
+      const extRes = await supabase
         .from('products')
-        .select('id, name, price, description, image_url, in_stock')
+        .select('id, name, price, description, image_url, in_stock, category, price_ghs')
         .order('name', { ascending: true })
 
-      if (queryError) throw queryError
+      if (!extRes.error) {
+        rows = (extRes.data || []) as DbProduct[]
+      } else {
+        const coreRes = await supabase
+          .from('products')
+          .select('id, name, price, description, image_url, in_stock')
+          .order('name', { ascending: true })
+        if (coreRes.error) throw coreRes.error
+        rows = (coreRes.data || []) as DbProduct[]
+      }
 
-      if (Array.isArray(data) && data.length > 0) {
-        const mapped = (data as DbProduct[])
+      if (rows.length > 0) {
+        const mapped = rows
           .map((row, idx) => mapDbProductToStoreProduct(row, idx))
           .sort((a, b) => a.sortOrder - b.sortOrder)
         setProducts(mapped)
