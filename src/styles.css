@@ -1642,3 +1642,80 @@ img[aria-busy='true'] {
   }
 }
 
+/* Desktop-only product image framing, alignment, and proportions (preserves mobile layout untouched) */
+@media (min-width: 741px) and (min-height: 501px) {
+  .hero-product-media {
+    --hero-pad: clamp(16px, 1.8vw, 28px);
+    position: relative;
+    flex: 1 1 auto;
+    display: block;
+    aspect-ratio: auto;
+    height: clamp(290px, min(var(--portrait-space), 36vw), 460px);
+    max-height: none;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .hero-product-media img {
+    position: absolute;
+    inset: var(--hero-pad);
+    margin: auto;
+    width: auto;
+    height: auto;
+    max-width: calc(100% - 2 * var(--hero-pad));
+    max-height: calc(100% - 2 * var(--hero-pad));
+    object-fit: contain;
+    object-position: center center;
+  }
+  .swapper {
+    --swapper-pad: clamp(12px, 1.3vw, 22px);
+    position: relative;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+  }
+  .swapper .flat {
+    position: absolute;
+    inset: var(--swapper-pad);
+    margin: auto;
+    width: auto;
+    height: auto;
+    max-width: calc(100% - 2 * var(--swapper-pad));
+    max-height: calc(100% - 2 * var(--swapper-pad));
+    padding: 0;
+    background: transparent;
+    object-fit: contain;
+    object-position: center center;
+  }
+  .product-media-frame {
+    --frame-pad: clamp(18px, 2.2vw, 36px);
+    position: relative;
+    display: block;
+    width: 100%;
+    max-width: clamp(420px, calc(100svh - 2 * var(--edge) - 24px), 680px);
+    justify-self: center;
+    aspect-ratio: 1 / 1;
+    padding: 0;
+    overflow: hidden;
+  }
+  .product-media-frame .flat {
+    position: absolute;
+    inset: var(--frame-pad);
+    margin: auto;
+    width: auto;
+    height: auto;
+    max-width: calc(100% - 2 * var(--frame-pad));
+    max-height: calc(100% - 2 * var(--frame-pad));
+    object-fit: contain;
+    object-position: center center;
+  }
+  .line .flat,
+  .result .flat {
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    background: #fff;
+    border: 1px solid var(--rule);
+    padding: 6px;
+  }
+}

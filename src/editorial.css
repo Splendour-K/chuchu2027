@@ -2823,6 +2823,9 @@
   }
 }
 
-
-
-
+@media (min-width: 901px) and (min-height: 501px) {
+  .product > .product-media-frame {
+    position: sticky;
+    top: clamp(20px, 3vw, 40px);
+  }
+}
