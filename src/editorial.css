@@ -243,17 +243,25 @@
   aspect-ratio: 3.15;
 }
 .cloth-notes {
-  margin-top: 4vw;
+  margin-top: clamp(24px, 3vw, 48px);
 }
 .cloth-notes article {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 4vw;
-  padding: 3vw 0 2vw;
+  grid-template-columns: 1.35fr 0.75fr 1.2fr;
+  gap: 1.2em 3vw;
+  align-items: baseline;
+  padding: clamp(18px, 1.9vw, 28px) 0;
   border-top: 1px solid rgba(253, 246, 248, 0.25);
+}
+.cloth-notes article h3 {
+  font-size: clamp(20px, 1.75vw, 32px);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  margin: 0;
 }
 .cloth-notes article p {
   color: #eadbe1;
+  margin: 0;
 }
 .materials a:focus-visible {
   outline-color: #fff;
@@ -2829,3 +2837,257 @@
     top: clamp(20px, 3vw, 40px);
   }
 }
+
+/* Bold Google Business Review CTA button */
+.reviews-cta-band {
+  margin-top: clamp(18px, 2.2vw, 32px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9em 1.4em;
+}
+.review-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65em;
+  padding: 0.95em 1.55em;
+  background: var(--brand);
+  color: #ffffff;
+  border: 1px solid var(--brand);
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  min-height: 46px;
+  text-decoration: none;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+.review-cta-btn-sm {
+  margin-top: 0.9em;
+  padding: 0.72em 1.18em;
+  font-size: 0.88rem;
+  min-height: 40px;
+}
+@media (hover: hover) {
+  .review-cta-btn:hover {
+    background: var(--plum-dark);
+    border-color: var(--plum-dark);
+    color: #ffffff;
+  }
+  .review-cta-btn:hover .icon {
+    transform: translate(12%, -12%);
+  }
+}
+.review-cta-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Inline Menstrual Pants Size Guide */
+.pants-size-guide {
+  margin: 0.85em 0 1.15em;
+  border: 1px solid var(--brand);
+  background: var(--blush);
+  color: var(--ink);
+}
+.pants-size-guide-card {
+  margin: 0.45em 0 0;
+  border-color: var(--rule);
+  background: var(--light);
+}
+.pants-size-guide-checkout {
+  margin: 0.85em 0 0.4em;
+}
+.pants-size-head {
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75em;
+  padding: 0.72em 0.95em;
+  background: rgba(214, 26, 105, 0.08);
+  border-bottom: 1px solid rgba(214, 26, 105, 0.2);
+  font-size: 0.88rem;
+}
+.pants-size-head strong {
+  font-weight: 700;
+  color: var(--ink);
+}
+.pants-size-head span {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--brand);
+}
+.pants-size-toggle {
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.62em 0.8em;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+  min-height: 38px;
+}
+.pants-size-toggle-state {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--brand);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.pants-size-panel {
+  padding: 0.8em 0.95em 0.9em;
+}
+.pants-size-guide-card .pants-size-panel {
+  padding: 0 0.8em 0.75em;
+  border-top: 1px solid var(--rule);
+  padding-top: 0.7em;
+}
+.pants-size-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.pants-size-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12em;
+  padding: 0.5em 0.55em;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+}
+.pants-size-grid strong {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--brand);
+}
+.pants-size-grid span {
+  font-size: 0.76rem;
+  color: var(--muted);
+  line-height: 1.25;
+}
+.pants-size-help {
+  margin: 0.65em 0 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.pants-size-help .underline {
+  font-weight: 600;
+  color: var(--ink);
+}
+@media (max-width: 560px) {
+  .pants-size-grid {
+    grid-template-columns: 1fr;
+  }
+  .pants-size-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2em;
+  }
+}
+
+/* Official platform brand logos */
+img.brand-logo {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  max-width: 16px;
+  max-height: 16px;
+  object-fit: contain;
+  vertical-align: middle;
+}
+.brand-logo-frame {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+.brand-logo-frame img.brand-logo {
+  width: 15px;
+  height: 15px;
+  max-width: 15px;
+  max-height: 15px;
+}
+.footer-socials a,
+.social-links-inline a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+}
+.footer-socials img.brand-logo,
+.social-links-inline img.brand-logo {
+  width: 17px;
+  height: 17px;
+  max-width: 17px;
+  max-height: 17px;
+}
+.social-link-item {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.65em;
+}
+.social-link-item img.brand-logo {
+  width: 22px;
+  height: 22px;
+  max-width: 22px;
+  max-height: 22px;
+}
+.social-link-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08em;
+  min-width: 0;
+}
+.social-link-copy .muted {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.btn-label-with-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+}
+.inline-brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+}
+.inline-brand-link img.brand-logo {
+  width: 16px;
+  height: 16px;
+  max-width: 16px;
+  max-height: 16px;
+}
+.creator-platforms-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6em 1em;
+  margin: 0.55em 0 0;
+  font-size: 0.82rem;
+  font-weight: 560;
+  color: var(--muted);
+}
+.creator-platforms-row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  color: var(--ink);
+}
+.creator-platforms-row img.brand-logo {
+  width: 15px;
+  height: 15px;
+  max-width: 15px;
+  max-height: 15px;
+}
+
+

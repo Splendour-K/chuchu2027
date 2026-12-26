@@ -21,10 +21,14 @@ type ContactPayload = {
   referenceCode?: unknown
 }
 
-const TOPIC_RECIPIENT: Record<string, { label: string; email: string }> = {
+const TOPIC_RECIPIENT: Record<string, { label: string; email: string; cc?: string }> = {
   order: { label: 'Order & delivery', email: 'info@chuchusofties.com' },
   partnership: { label: 'NGO / CSR partnership', email: 'info@chuchusofties.com' },
-  creator: { label: 'Creator & influencer gift pack', email: 'socials@chuchusofties.com' },
+  creator: {
+    label: 'Creator & influencer gift pack',
+    email: 'hello@chuchusofties.com',
+    cc: 'info@chuchusofties.com',
+  },
   general: { label: 'General inquiry', email: 'info@chuchusofties.com' },
 }
 
@@ -87,6 +91,7 @@ export function validateContactSubmission(body: ContactPayload):
         topic: 'order' | 'partnership' | 'creator' | 'general'
         topicLabel: string
         targetEmail: string
+        ccEmail?: string
         name: string
         email: string
         phone: string
@@ -150,6 +155,7 @@ export function validateContactSubmission(body: ContactPayload):
       topic: rawTopic as 'order' | 'partnership' | 'creator' | 'general',
       topicLabel: topicCfg.label,
       targetEmail: topicCfg.email,
+      ccEmail: topicCfg.cc,
       name,
       email,
       phone,
@@ -201,7 +207,8 @@ export default async function handler(req: VercelLikeReq, res: VercelLikeRes) {
     return
   }
 
-  const { targetEmail, topicLabel, name, email, phone, message, referenceCode } = validated.data
+  const { targetEmail, ccEmail, topicLabel, name, email, phone, message, referenceCode } =
+    validated.data
   const resendKey = process.env.RESEND_API_KEY?.trim()
   const fromEmail =
     process.env.CONTACT_FROM_EMAIL?.trim() || 'ChuChu Softies <onboarding@resend.dev>'
@@ -226,6 +233,7 @@ export default async function handler(req: VercelLikeReq, res: VercelLikeRes) {
       body: JSON.stringify({
         from: fromEmail,
         to: [targetEmail],
+        ...(ccEmail ? { cc: [ccEmail] } : {}),
         reply_to: email,
         subject: `[${referenceCode}] ${topicLabel} — ${name}`,
         text: [

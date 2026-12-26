@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { contactInfo, customerReviews, mediaVideos, socialLinks } from './collection'
-import { AmbientVideo, Gallery, Icon, Photo } from './ui'
+import { AmbientVideo, BrandLogo, Gallery, Icon, Photo } from './ui'
 import { PartnersSection } from './partners'
 
 const chapters = [
@@ -15,31 +15,61 @@ const chapters = [
     '2022',
     'Outreach across Nigeria & Ghana',
     'Starting in 2022, ChuChu Softies partnered with NGOs, schools, corporate CSR teams, religious groups, and youth organizations to pair product access with menstrual health education.',
-    'Across Abuja, Benue, Kogi, Nasarawa, and Ghana, these partnerships have supported more than 850 girls and women with sustainable care.',
+    'Across Abuja, Benue, Kogi, Nasarawa, and Ghana, these partnerships have supported more than 950 girls and women with sustainable care.',
   ],
   [
     'Today',
     'Comfy, leak-free protection',
     'Our online shop features everyday and heavy-flow tampons, 300mm and extra-long 360mm disposable sanitary pads, disposable menstrual pants, and Softy Tribe bundles—with diapers and panty liners coming soon.',
-    'Alongside our retail range, our Period Bank Initiative continues community outreach with reusable antibacterial cloth pads (up to 18-month lifespan) and menstrual health education.',
+    'Alongside our retail range, Period Bank Canada continues community outreach with reusable antibacterial cloth pads (up to 18-month lifespan) and menstrual health education.',
   ],
 ] as const
 
 const awards = [
+  [
+    'The African Impact Challenge',
+    'Winner',
+    'Awarded for advancing accessible menstrual hygiene products and community health education across West Africa.',
+  ],
   [
     'GBSN Africa Business Concept Challenge',
     'Champions',
     'Crowned champions representing Ashesi University for building a scalable, high-impact femHealth venture tackling period poverty.',
   ],
   [
-    'African Impact Health Challenge',
-    'Winner',
-    'Awarded for advancing accessible menstrual hygiene products and community health education across West Africa.',
+    'The Blacks in STEM, Trinidad and Tobago Award (Nobellum 2023)',
+    '2023 Award',
+    'Honoured by Nobellum through the Blacks in STEM award in Trinidad and Tobago.',
+  ],
+  [
+    'The University of Toronto Innovathon Award (Nobellum 2024)',
+    '2024 Award',
+    'Recognised by Nobellum at the University of Toronto Innovathon in 2024.',
+  ],
+  [
+    'The Anzisha Prize South Africa Venture Fellowship Award 2024',
+    '2024 Venture Fellowship',
+    'Selected for The Anzisha Prize South Africa Venture Fellowship Award in 2024.',
+  ],
+  [
+    "Banking on Women's Health 2025 (Top 10)",
+    'Top 10 · 2025',
+    "Named among the Top 10 in Banking on Women's Health 2025.",
   ],
   [
     "3E's 4 Africa",
     'Climate startup recognition',
     "Recognized as one of Ghana's promising climate-conscious startups through reusable, waste-reducing antibacterial cloth pads.",
+  ],
+  [
+    'The Rise Impact Challenge UK 2026',
+    '2026 Recognition',
+    'Recognised at The Rise Impact Challenge UK in 2026.',
+  ],
+  [
+    'The Mastercard x CcHUB Venture Fellowship 2026',
+    '2026 Venture Fellowship',
+    'Selected for The Mastercard x CcHUB Venture Fellowship in 2026.',
   ],
 ] as const
 
@@ -102,6 +132,19 @@ function Testimonials() {
           </figure>
         ))}
       </div>
+      <div className="reviews-cta-band">
+        <a
+          className="review-cta-btn row"
+          href={contactInfo.googleReviewUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <BrandLogo id="google" size={15} framed />
+          <span>Leave us a review</span>
+          <Icon name="upRight" stroke={2.4} />
+        </a>
+        <span className="muted">Rate ChuChu Softies on Google Business</span>
+      </div>
     </section>
   )
 }
@@ -141,14 +184,15 @@ export function About() {
           <h3>Our vision</h3>
           <p>{contactInfo.vision}</p>
           <Link className="arrow" to="/impact">
-            See the Period Bank Initiative <Icon name="upRight" />
+            See Period Bank Canada <Icon name="upRight" />
           </Link>
         </article>
       </div>
 
       <section className="history" id="story">
         <p className="pull">
-          A femHealth social enterprise tackling period poverty across Nigeria and Ghana.
+          A femHealth social enterprise supporting women and girls across Nigeria and Ghana to live,
+          work and move with confidence, every day of the month.
         </p>
         <div className="chapter-columns">
           {chapters.map(([year, title, copy, ending]) => (
@@ -249,9 +293,14 @@ export function About() {
           <article>
             <h3>Creators &amp; socials</h3>
             <p>
-              <a className="underline" href={`mailto:${contactInfo.socialsEmail}`}>
+              <a
+                className="underline"
+                href={`mailto:${contactInfo.socialsEmail}?cc=${encodeURIComponent(contactInfo.socialsCcEmail)}`}
+              >
                 {contactInfo.socialsEmail}
               </a>
+              <br />
+              <span className="muted">Copy (CC): {contactInfo.socialsCcEmail}</span>
             </p>
             <p className="muted">
               Micro-influencers (500+ followers) welcome for gift packs and samples.
@@ -265,7 +314,8 @@ export function About() {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  {social.name}
+                  <BrandLogo id={social.id} size={17} />
+                  <span>{social.name}</span>
                 </a>
               ))}
             </div>

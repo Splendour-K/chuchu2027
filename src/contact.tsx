@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { CheckCircle2, Loader2 } from 'lucide-react'
 import { contactInfo, socialLinks } from './collection'
 import { supabase, type ContactTopic, type DbContactMessageInsert } from './supabase'
-import { Icon } from './ui'
+import { BrandLogo, Icon } from './ui'
 
 const topics: Array<{ value: ContactTopic; label: string }> = [
   { value: 'order', label: 'Order & delivery' },
@@ -72,9 +72,10 @@ export function ContactPage() {
   const [copied, setCopied] = useState(false)
 
   const targetEmail = topic === 'creator' ? contactInfo.socialsEmail : contactInfo.email
+  const ccEmail = topic === 'creator' ? contactInfo.socialsCcEmail : undefined
   const topicLabel = topics.find((t) => t.value === topic)?.label || 'General inquiry'
 
-  const mailtoHref = `mailto:${targetEmail}?subject=${encodeURIComponent(
+  const mailtoHref = `mailto:${targetEmail}?${ccEmail ? `cc=${encodeURIComponent(ccEmail)}&` : ''}subject=${encodeURIComponent(
     `ChuChu Softies — ${topicLabel}`,
   )}&body=${encodeURIComponent(
     [
@@ -293,10 +294,13 @@ export function ContactPage() {
           <h2>Send a message</h2>
           <p className="muted">
             Messages route to{' '}
-            <a className="underline" href={`mailto:${targetEmail}`}>
+            <a
+              className="underline"
+              href={`mailto:${targetEmail}${ccEmail ? `?cc=${encodeURIComponent(ccEmail)}` : ''}`}
+            >
               {targetEmail}
-            </a>{' '}
-            and our support desk. {contactInfo.responseWindow}.
+            </a>
+            {ccEmail ? ` (CC: ${ccEmail})` : ''} and our support desk. {contactInfo.responseWindow}.
           </p>
 
           {/* Invisible honeypot field against automated bots */}
@@ -476,7 +480,10 @@ export function ContactPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Send via WhatsApp instead
+                  <span className="inline-brand-link">
+                    <BrandLogo id="whatsapp" size={16} />
+                    <span>Send via WhatsApp instead</span>
+                  </span>
                 </a>
                 <a className="underline" href={mailtoHref}>
                   Open email app
@@ -550,12 +557,13 @@ export function ContactPage() {
             </p>
             <p className="muted">
               <a
-                className="underline"
+                className="underline inline-brand-link"
                 href={contactInfo.whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Chat on WhatsApp
+                <BrandLogo id="whatsapp" size={16} />
+                <span>Chat on WhatsApp</span>
               </a>
             </p>
           </div>
@@ -575,14 +583,30 @@ export function ContactPage() {
           <div className="detail-block">
             <h3>Creators &amp; collaborations</h3>
             <p>
-              <a className="underline" href={`mailto:${contactInfo.socialsEmail}`}>
+              <a
+                className="underline"
+                href={`mailto:${contactInfo.socialsEmail}?cc=${encodeURIComponent(contactInfo.socialsCcEmail)}`}
+              >
                 {contactInfo.socialsEmail}
               </a>
+              <br />
+              <span className="muted">Copy (CC): {contactInfo.socialsCcEmail}</span>
             </p>
             <p className="muted">
               Micro-influencers (500+ followers on Instagram, TikTok, or Facebook) are welcome to
               request gift packs and product samples.
             </p>
+            <div className="creator-platforms-row" aria-label="Creator platforms">
+              <span>
+                <BrandLogo id="instagram" size={15} /> Instagram
+              </span>
+              <span>
+                <BrandLogo id="tiktok" size={15} /> TikTok
+              </span>
+              <span>
+                <BrandLogo id="facebook" size={15} /> Facebook
+              </span>
+            </div>
           </div>
 
           <div className="detail-block">
@@ -596,13 +620,16 @@ export function ContactPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <span>{social.name}</span>
-                  <span className="muted">{social.handle}</span>
+                  <BrandLogo id={social.id} size={22} />
+                  <span className="social-link-copy">
+                    <span>{social.name}</span>
+                    <span className="muted">{social.handle}</span>
+                  </span>
                 </a>
               ))}
             </div>
             <Link className="arrow" to="/impact">
-              Explore Period Bank partnerships <Icon name="upRight" />
+              Explore Period Bank Canada partnerships <Icon name="upRight" />
             </Link>
           </div>
         </aside>

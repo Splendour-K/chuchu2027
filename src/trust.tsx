@@ -2,12 +2,12 @@ import { Link } from 'react-router-dom'
 import { contactInfo, socialLinks } from './collection'
 import { getMarketPricing, useRegion } from './region'
 import { useCatalog } from './catalog'
-import { Icon } from './ui'
+import { BrandLogo, Icon } from './ui'
 
 const deliveryOptions = [
   {
     title: 'Abuja & Gwarinpa',
-    copy: 'Dispatched from our office at 41 Victoria Ironsi Crescent, 4th Avenue, Gwarinpa. Local rider delivery and pickup availability are confirmed as soon as you message your order on WhatsApp.',
+    copy: 'Dispatched from our office at 3rd Avenue, Gwarinpa, Opposite Tastia Restaurant (Tipper Garage Market), FCT, Abuja. Local rider delivery and pickup availability are confirmed as soon as you message your order on WhatsApp.',
   },
   {
     title: 'Interstate Nigeria',
@@ -15,7 +15,7 @@ const deliveryOptions = [
   },
   {
     title: 'Ghana orders',
-    copy: 'Serving customers and Period Bank outreach communities in Ghana too. Reach us on WhatsApp or email for local availability, shipping quotes, and GHS payment guidance.',
+    copy: 'Serving customers and Period Bank Canada outreach communities in Ghana too. Reach us on WhatsApp or email for local availability, shipping quotes, and GHS payment guidance.',
   },
   {
     title: 'Discreet packaging',
@@ -60,7 +60,11 @@ export function DeliveryPage() {
             target="_blank"
             rel="noopener noreferrer"
           >
-            Confirm delivery on WhatsApp <Icon name="upRight" />
+            <span className="btn-label-with-logo">
+              <BrandLogo id="whatsapp" size={16} framed />
+              <span>Confirm delivery on WhatsApp</span>
+            </span>{' '}
+            <Icon name="upRight" />
           </a>
           <Link className="secondary-btn row" to="/returns">
             Returns &amp; hygiene policy <Icon name="upRight" />
@@ -124,7 +128,7 @@ export function FaqPage() {
     },
     {
       q: 'Can NGOs, schools, or brands order in bulk for outreach?',
-      a: 'Yes! Through our Period Bank Initiative, we offer discounted bulk pricing, optional co-branded packaging, reusable antibacterial cloth pads for community outreach, and menstrual health leaflets. Reach out via our Contact page with topic "NGO / CSR partnership".',
+      a: 'Yes! Through Period Bank Canada, we offer discounted bulk pricing, optional co-branded packaging, reusable antibacterial cloth pads for community outreach, and menstrual health leaflets. Reach out via our Contact page with topic "NGO / CSR partnership".',
     },
     {
       q: 'Will diapers and panty liners be available soon?',
@@ -168,7 +172,11 @@ export function FaqPage() {
             target="_blank"
             rel="noopener noreferrer"
           >
-            Chat on WhatsApp <Icon name="upRight" />
+            <span className="btn-label-with-logo">
+              <BrandLogo id="whatsapp" size={16} framed />
+              <span>Chat on WhatsApp</span>
+            </span>{' '}
+            <Icon name="upRight" />
           </a>
           <Link className="secondary-btn row" to="/contact">
             Send a message <Icon name="upRight" />
@@ -238,8 +246,8 @@ export function ReturnsPage() {
         <div>
           <h2>Follow &amp; verify us online</h2>
           <p>
-            See real customer reviews, Softy Tribe shoots, and Period Bank updates on our official
-            channels.
+            See real customer reviews, Softy Tribe shoots, and Period Bank Canada updates on our
+            official channels.
           </p>
           <div className="social-links-inline">
             {socialLinks.map((social) => (
@@ -250,7 +258,8 @@ export function ReturnsPage() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                {social.name}
+                <BrandLogo id={social.id} size={17} />
+                <span>{social.name}</span>
               </a>
             ))}
           </div>
@@ -262,7 +271,11 @@ export function ReturnsPage() {
             target="_blank"
             rel="noopener noreferrer"
           >
-            Message support on WhatsApp <Icon name="upRight" />
+            <span className="btn-label-with-logo">
+              <BrandLogo id="whatsapp" size={16} framed />
+              <span>Message support on WhatsApp</span>
+            </span>{' '}
+            <Icon name="upRight" />
           </a>
           <Link className="secondary-btn row" to="/faq">
             Read FAQ <Icon name="upRight" />

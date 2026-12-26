@@ -42,7 +42,7 @@ export const photos = {
     editorialPeriodBank,
     1408,
     768,
-    'Sunlit studio worktable with folded cloth pads, natural linen swatches, and Period Bank care boxes',
+    'Sunlit studio worktable with folded cloth pads, natural linen swatches, and Period Bank Canada care boxes',
   ],
   tribeOverhead: [
     '/assets/media/tribe_overhead.jpg',
@@ -350,13 +350,14 @@ export const contactInfo = {
   domain: 'chuchusofties.com',
   siteUrl: 'https://chuchusofties.com',
   email: 'info@chuchusofties.com',
-  socialsEmail: 'socials@chuchusofties.com',
+  socialsEmail: 'hello@chuchusofties.com',
+  socialsCcEmail: 'info@chuchusofties.com',
+  googleReviewUrl: 'https://g.page/r/CRMgg3Fpq07LEBM/review',
   phone: '+234 912 986 1697',
   phoneHref: 'tel:+2349129861697',
   whatsappNumber: '2349129861697',
   whatsappHref: 'https://wa.me/2349129861697',
-  address:
-    '41 Victoria Ironsi Crescent, 4th Avenue (near Tipper Garage Market, 3rd Avenue), Gwarinpa, Abuja, Nigeria',
+  address: '3rd Avenue, Gwarinpa, Opposite Tastia Restaurant (Tipper Garage Market), FCT, Abuja.',
   hours: 'Monday – Friday, 9:00 AM – 5:00 PM (WAT)',
   responseWindow: 'Typical reply within 6 to 24 hours',
   mission:
@@ -369,21 +370,25 @@ export const contactInfo = {
 
 export const socialLinks = [
   {
+    id: 'instagram',
     name: 'Instagram',
     handle: '@chuchu_softies',
     href: 'https://www.instagram.com/chuchu_softies/',
   },
   {
+    id: 'tiktok',
     name: 'TikTok',
     handle: '@chuchusofties',
     href: 'https://www.tiktok.com/@chuchusofties',
   },
   {
+    id: 'facebook',
     name: 'Facebook',
     handle: 'ChuChu Softies',
     href: 'https://www.facebook.com/share/1B46xHDy4F/?mibextid=wwXIfr',
   },
   {
+    id: 'linkedin',
     name: 'LinkedIn',
     handle: 'ChuChu Softies',
     href: 'https://www.linkedin.com/company/chuchu-softies/',

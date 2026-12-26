@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
-import { photos, type Frame, type Product } from './collection'
+import { contactInfo, photos, type Frame, type Product } from './collection'
 import { getMarketPricing, useRegion } from './region'
 import type { Store } from './main'
 
@@ -31,6 +31,50 @@ export function Icon({ name, stroke = 1.8 }: { name: keyof typeof paths; stroke?
     </svg>
   )
 }
+
+export type BrandId = 'instagram' | 'tiktok' | 'facebook' | 'linkedin' | 'whatsapp' | 'google'
+
+const brandLogoSrc: Record<BrandId, string> = {
+  instagram: '/assets/brands/instagram.svg',
+  tiktok: '/assets/brands/tiktok.svg',
+  facebook: '/assets/brands/facebook.svg',
+  linkedin: '/assets/brands/linkedin.svg',
+  whatsapp: '/assets/brands/whatsapp.svg',
+  google: '/assets/brands/google.svg',
+}
+
+export function BrandLogo({
+  id,
+  size = 18,
+  framed = false,
+  label,
+}: {
+  id: BrandId
+  size?: number
+  framed?: boolean
+  label?: string
+}) {
+  const img = (
+    <img
+      src={brandLogoSrc[id]}
+      width={size}
+      height={size}
+      alt={label ?? ''}
+      aria-hidden={label ? undefined : true}
+      className="brand-logo"
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+    />
+  )
+  if (!framed) return img
+  return (
+    <span className="brand-logo-frame" aria-hidden={label ? undefined : true}>
+      {img}
+    </span>
+  )
+}
+
 
 export function Photo({
   frame,
@@ -163,9 +207,102 @@ export function Flat({ p, lazy = false }: { p: Product; lazy?: boolean }) {
   )
 }
 
+export function isPantsProduct(p: Product): boolean {
+  return (
+    p.id === 'menstrual-pants' ||
+    p.id === 'pants-pads-bundle' ||
+    p.line === 'Menstrual pants' ||
+    p.line === 'Bundles'
+  )
+}
+
+export function MenstrualPantsSizeGuide({
+  variant = 'inline',
+  onOpenGuide,
+}: {
+  variant?: 'inline' | 'card' | 'checkout'
+  onOpenGuide?: () => void
+}) {
+  const [expanded, setExpanded] = useState(variant === 'inline')
+
+  const chart = (
+    <div className="pants-size-panel">
+      <div className="pants-size-grid" role="list" aria-label="Menstrual pants size guide">
+        <div role="listitem">
+          <strong>Size S</strong>
+          <span>Box print: S (95)</span>
+        </div>
+        <div role="listitem">
+          <strong>Size L</strong>
+          <span>Box print: M (100)</span>
+        </div>
+        <div role="listitem">
+          <strong>Size XL</strong>
+          <span>Box print: L (105)</span>
+        </div>
+      </div>
+      <p className="pants-size-help">
+        Same price for all sizes (20 pants/pack). Between sizes?{' '}
+        <a
+          className="underline"
+          href={`${contactInfo.whatsappHref}?text=${encodeURIComponent(
+            'Hello ChuChu Softies! Please help me choose the right Menstrual Pants size before I order.',
+          )}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Confirm your fit on WhatsApp
+        </a>
+        {onOpenGuide && (
+          <>
+            {' '}
+            ·{' '}
+            <button type="button" className="underline" onClick={onOpenGuide}>
+              Full pack table
+            </button>
+          </>
+        )}
+      </p>
+    </div>
+  )
+
+  if (variant === 'card') {
+    return (
+      <div className="pants-size-guide pants-size-guide-card">
+        <button
+          type="button"
+          className="pants-size-toggle row"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((v) => !v)}
+        >
+          <span>Menstrual pants size guide</span>
+          <span className="pants-size-toggle-state">{expanded ? 'Hide' : 'View sizes'}</span>
+        </button>
+        {expanded && chart}
+      </div>
+    )
+  }
+
+  return (
+    <div
+      className={
+        variant === 'checkout'
+          ? 'pants-size-guide pants-size-guide-checkout'
+          : 'pants-size-guide pants-size-guide-inline'
+      }
+    >
+      <div className="pants-size-head row">
+        <strong>Menstrual pants size guide</strong>
+        <span>S (95) · L (100) · XL (105)</span>
+      </div>
+      {chart}
+    </div>
+  )
+}
+
 export function Grid({ items }: { items: Product[] }) {
   const { market } = useRegion()
-  const { add, quickBuy } = useOutletContext<Store>()
+  const { add, quickBuy, open } = useOutletContext<Store>()
   const [picked, setPicked] = useState<Record<string, string>>({})
 
   return (
@@ -175,6 +312,7 @@ export function Grid({ items }: { items: Product[] }) {
         const many = p.sizes.length > 1
         const activeSize = picked[p.id] || p.sizes[0]
         const outOfStock = p.inventoryStatus === 'out_of_stock'
+        const hasPantsSizes = isPantsProduct(p)
         return (
           <article key={p.id} className={outOfStock ? 'card card-out' : 'card'}>
             <Link to={'/product/' + p.id} className="card-link">
@@ -203,6 +341,9 @@ export function Grid({ items }: { items: Product[] }) {
               </div>
             </Link>
             <div className="card-buy">
+              {hasPantsSizes && !outOfStock && (
+                <MenstrualPantsSizeGuide variant="card" onOpenGuide={() => open('Size guide')} />
+              )}
               {many && !outOfStock && (
                 <div className="card-sizes" role="group" aria-label={`Select size for ${p.name}`}>
                   {p.sizes.map((s) => (

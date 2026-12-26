@@ -8,7 +8,17 @@ import {
   mediaVideos,
   type Product,
 } from './collection'
-import { AmbientVideo, Flat, Grid, Heading, Icon, Photo } from './ui'
+import {
+  AmbientVideo,
+  BrandLogo,
+  Flat,
+  Grid,
+  Heading,
+  Icon,
+  MenstrualPantsSizeGuide,
+  Photo,
+  isPantsProduct,
+} from './ui'
 import { getMarketPricing, useRegion } from './region'
 import { useCatalog } from './catalog'
 import {
@@ -201,7 +211,11 @@ function ProductView({ p }: { p: Product }) {
                   </button>
                 ))}
               </div>
-              {p.sizeNote && <p className="size-note">{p.sizeNote}</p>}
+              {isPantsProduct(p) ? (
+                <MenstrualPantsSizeGuide variant="inline" onOpenGuide={() => open('Size guide')} />
+              ) : (
+                p.sizeNote && <p className="size-note">{p.sizeNote}</p>
+              )}
             </>
           )}
           {error && (
@@ -297,6 +311,16 @@ function ProductView({ p }: { p: Product }) {
               <figcaption>
                 <strong>{matchingReview.name}</strong> · {matchingReview.location}
               </figcaption>
+              <a
+                className="review-cta-btn review-cta-btn-sm row"
+                href={contactInfo.googleReviewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <BrandLogo id="google" size={14} framed />
+                <span>Leave us a review</span>
+                <Icon name="upRight" stroke={2.4} />
+              </a>
             </figure>
           )}
         </section>
@@ -569,6 +593,9 @@ export function Checkout() {
               Subtotal {total !== null ? formatMoney(total) : config.pricePendingLabel}
             </strong>
           </div>
+          {lines.some((l) => isPantsProduct(l.p)) && (
+            <MenstrualPantsSizeGuide variant="checkout" onOpenGuide={() => open('Size guide')} />
+          )}
         </div>
         <article>
           <h2>Customer &amp; payment details</h2>
@@ -690,7 +717,11 @@ export function Checkout() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Send order on WhatsApp ({totalLabel}) <Icon name="upRight" />
+                <span className="btn-label-with-logo">
+                  <BrandLogo id="whatsapp" size={16} framed />
+                  <span>Send order on WhatsApp ({totalLabel})</span>
+                </span>{' '}
+                <Icon name="upRight" />
               </a>
             </div>
           ) : (

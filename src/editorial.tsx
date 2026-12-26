@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { contactInfo, customerReviews, mediaVideos } from './collection'
-import { AmbientVideo, Grid, Heading, Icon, Photo, Wordmark } from './ui'
+import { AmbientVideo, BrandLogo, Grid, Heading, Icon, Photo, Wordmark } from './ui'
 import { PartnersSection } from './partners'
 import { useRegion } from './region'
 import { useCatalog } from './catalog'
@@ -92,18 +92,18 @@ export function Home() {
 
       <section className="poster wide">
         <div className="poster-type">
-          <span>Period</span>
-          <span>Bank</span>
+          <span>Period Bank</span>
+          <span>Canada</span>
           <p className="poster-copy">
             Funded by a portion of every purchase, bringing free sanitary products, menstrual
             health education, and healthcare access to underserved girls and women across Nigeria
             and Ghana.
           </p>
           <Link className="arrow" to="/impact">
-            Explore Period Bank <Icon name="upRight" />
+            Explore Period Bank Canada <Icon name="upRight" />
           </Link>
         </div>
-        <Link className="film" to="/impact" aria-label="Period Bank Initiative">
+        <Link className="film" to="/impact" aria-label="Period Bank Canada">
           <AmbientVideo
             src={mediaVideos.picnicGathering.src}
             poster={mediaVideos.picnicGathering.poster}
@@ -134,6 +134,19 @@ export function Home() {
               </Link>
             </article>
           ))}
+        </div>
+        <div className="reviews-cta-band">
+          <a
+            className="review-cta-btn row"
+            href={contactInfo.googleReviewUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <BrandLogo id="google" size={15} framed />
+            <span>Leave us a review</span>
+            <Icon name="upRight" stroke={2.4} />
+          </a>
+          <span className="muted">Share your experience on our Google Business page</span>
         </div>
       </section>
 
@@ -184,7 +197,7 @@ export function ImpactPage() {
   return (
     <div className="book">
       <div className="row impact-head">
-        <h1>Period Bank</h1>
+        <h1>Period Bank Canada</h1>
         <p>
           Social impact initiative
           <br />
@@ -206,14 +219,14 @@ export function ImpactPage() {
         </p>
         <div className="impact-facts">
           <div>
-            <strong>850+</strong>
+            <strong>950+</strong>
             <span>Girls and women supported through community outreach and workshops since 2022</span>
           </div>
           <div>
             <strong>18 months</strong>
             <span>
-              Protection lifespan of our Period Bank reusable antibacterial cloth pads (available for
-              NGO &amp; outreach orders)
+              Protection lifespan of our Period Bank Canada reusable antibacterial cloth pads
+              (available for NGO &amp; outreach orders)
             </span>
           </div>
           <div>
@@ -254,14 +267,29 @@ export function ImpactPage() {
             Instagram, TikTok, or Facebook are also invited to request gift packs and product
             samples.
           </p>
+          <div className="creator-platforms-row" aria-label="Creator platforms">
+            <span>
+              <BrandLogo id="instagram" size={16} /> Instagram
+            </span>
+            <span>
+              <BrandLogo id="tiktok" size={16} /> TikTok
+            </span>
+            <span>
+              <BrandLogo id="facebook" size={16} /> Facebook
+            </span>
+          </div>
         </div>
         <div className="collab-actions">
           <Link className="solid row" to="/contact?topic=partnership">
             Start a partnership inquiry <Icon name="upRight" />
           </Link>
-          <Link className="arrow underline" to="/contact?topic=creator">
-            Creator collaborations: {contactInfo.socialsEmail} <Icon name="upRight" />
-          </Link>
+          <a
+            className="arrow underline"
+            href={`mailto:${contactInfo.socialsEmail}?cc=${encodeURIComponent(contactInfo.socialsCcEmail)}&subject=${encodeURIComponent('Creator collaboration — Period Bank Canada')}`}
+          >
+            Creator collaborations: {contactInfo.socialsEmail} (CC: {contactInfo.socialsCcEmail}){' '}
+            <Icon name="upRight" />
+          </a>
           <Link className="arrow" to="/shop/bundles">
             Browse Pants + Pads Bundle <Icon name="upRight" />
           </Link>

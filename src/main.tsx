@@ -18,7 +18,7 @@ import {
   socialLinks,
   type Product,
 } from './collection'
-import { Flat, Icon, Wordmark } from './ui'
+import { BrandLogo, Flat, Icon, MenstrualPantsSizeGuide, Wordmark, isPantsProduct } from './ui'
 import './styles.css'
 import './editorial.css'
 import { useStorefrontMotion, useDrawerMotion } from './motion'
@@ -184,8 +184,8 @@ function App() {
         {
           '/': 'Comfy & Leak-Free Period Care',
           '/about': 'About',
-          '/impact': 'Period Bank Initiative',
-          '/lookbook': 'Period Bank Initiative',
+          '/impact': 'Period Bank Canada',
+          '/lookbook': 'Period Bank Canada',
           '/contact': 'Contact us',
           '/delivery': 'Shipping & delivery',
           '/faq': 'FAQ',
@@ -201,7 +201,7 @@ function App() {
       (path === '/about'
         ? 'Learn about ChuChu Softies, founded by Faith Chuby Labija to make comfy, leak-free period care accessible across Nigeria and Ghana.'
         : path === '/impact' || path === '/lookbook'
-          ? 'Explore the ChuChu Softies Period Bank Initiative bringing free pads and menstrual health education to 850+ girls and women since 2022.'
+          ? 'Explore ChuChu Softies Period Bank Canada bringing free pads and menstrual health education to 950+ girls and women since 2022.'
           : path === '/contact'
             ? 'Contact ChuChu Softies for orders, delivery in Nigeria and Ghana, NGO/CSR partnerships, or creator collaborations.'
             : path === '/delivery'
@@ -338,7 +338,7 @@ function App() {
             <button aria-expanded={panel === 'Shop'} onClick={() => open('Shop')}>
               Shop <Icon name="plus" />
             </button>
-            <Link to="/impact">Period Bank</Link>
+            <Link to="/impact">Period Bank Canada</Link>
             <Link to="/about">About</Link>
             <Link to="/contact">Contact</Link>
           </nav>
@@ -375,7 +375,7 @@ function App() {
             ))}
           </div>
           <div>
-            <Link to="/impact">Period Bank</Link>
+            <Link to="/impact">Period Bank Canada</Link>
             <Link to="/about">About</Link>
             <Link to="/about#partners">Our partners</Link>
             <Link to="/contact">Contact us</Link>
@@ -408,7 +408,11 @@ function App() {
         </Link>
         <div className="row foot-bottom">
           <span>
-            ChuChu Softies · {contactInfo.domain} · {contactInfo.phone}
+            ChuChu Softies ·{' '}
+            <a className="underline" href={`mailto:${contactInfo.email}`}>
+              {contactInfo.email}
+            </a>{' '}
+            · {contactInfo.phone}
           </span>
           <div className="footer-socials" aria-label="Social media">
             {socialLinks.map((social) => (
@@ -418,7 +422,8 @@ function App() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                {social.name}
+                <BrandLogo id={social.id} size={17} />
+                <span>{social.name}</span>
               </a>
             ))}
           </div>
@@ -499,6 +504,12 @@ function App() {
                       </div>
                     ))}
                   </div>
+                  {lines.some((l) => isPantsProduct(l.p)) && (
+                    <MenstrualPantsSizeGuide
+                      variant="checkout"
+                      onOpenGuide={() => open('Size guide')}
+                    />
+                  )}
                   <div className="subtotal">
                     <div className="row" aria-live="polite">
                       Subtotal{' '}
@@ -530,7 +541,11 @@ function App() {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Fast order on WhatsApp <Icon name="upRight" />
+                      <span className="btn-label-with-logo">
+                        <BrandLogo id="whatsapp" size={16} framed />
+                        <span>Fast order on WhatsApp</span>
+                      </span>{' '}
+                      <Icon name="upRight" />
                     </a>
                     <button className="underline" onClick={() => open(null)}>
                       Keep shopping
@@ -549,7 +564,7 @@ function App() {
               ))}
               {panel === 'Menu' && (
                 <>
-                  <Link to="/impact">Period Bank</Link>
+                  <Link to="/impact">Period Bank Canada</Link>
                   <Link to="/about">About</Link>
                   <Link to="/contact">Contact us</Link>
                 </>
@@ -638,9 +653,13 @@ function App() {
                 </a>
                 <br />
                 <strong>Creators:</strong>{' '}
-                <a className="underline" href={`mailto:${contactInfo.socialsEmail}`}>
+                <a
+                  className="underline"
+                  href={`mailto:${contactInfo.socialsEmail}?cc=${encodeURIComponent(contactInfo.socialsCcEmail)}`}
+                >
                   {contactInfo.socialsEmail}
-                </a>
+                </a>{' '}
+                <span className="muted">(CC: {contactInfo.socialsCcEmail})</span>
               </p>
               <p>
                 <strong>Office:</strong> {contactInfo.address}
