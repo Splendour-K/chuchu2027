@@ -36,6 +36,7 @@ import {
 } from './region'
 import { CatalogProvider, useCatalog } from './catalog'
 import { AdminPage } from './admin'
+import { Snowfall } from './snowfall'
 
 type Panel = 'Search' | 'Bag' | 'Menu' | 'Shop' | 'Size guide' | 'Orders & support' | 'Privacy'
 type Item = { id: string; size: string; qty: number }
@@ -93,7 +94,7 @@ function App() {
   useStorefrontMotion(location.pathname)
   const main = useRef<HTMLElement>(null)
   const key = useRef(location.key)
-  const headerRef = useRef<HTMLElement>(null)
+  const headerRef = useRef<HTMLDivElement>(null)
   const [headerHidden, setHeaderHidden] = useState(false)
   const [headerScrolled, setHeaderScrolled] = useState(false)
 
@@ -271,15 +272,39 @@ function App() {
     )
   }
 
+  const tickerItems = (
+    <>
+      <Link to="/shop/sanitary-pads" className="holiday-ticker-item holiday-ticker-link">
+        🎁 NEW ARRIVAL! The Pad is now available. Check out our latest product!
+      </Link>
+      <span className="holiday-ticker-sep" aria-hidden="true">
+        ✦
+      </span>
+      <span className="holiday-ticker-item">
+        🎄 Merry Christmas! Wishing all our customers a joyful and wonderful Christmas.
+      </span>
+      <span className="holiday-ticker-sep" aria-hidden="true">
+        ✦
+      </span>
+      <span className="holiday-ticker-item">
+        🎉 Happy New Year! Wishing you happiness, success, and an amazing year ahead.
+      </span>
+      <span className="holiday-ticker-sep" aria-hidden="true">
+        ✦
+      </span>
+    </>
+  )
+
   return (
     <>
+      <Snowfall />
       <a className="skip" href="#main">
         Jump to main content
       </a>
-      <header
+      <div
         ref={headerRef}
         className={[
-          'site-header',
+          'site-chrome',
           headerScrolled ? 'is-scrolled' : '',
           headerHidden ? 'is-hidden' : '',
         ]
@@ -287,35 +312,45 @@ function App() {
           .join(' ')}
         onFocusCapture={() => setHeaderHidden(false)}
       >
-        <Link to="/" className="mark" aria-label="ChuChu Softies home">
-          <img
-            className="brand-logo"
-            src="/assets/aistudio/chuchu_softies_logo_backgroundless_2c2254bc.png"
-            alt="ChuChu Softies"
-            width="429"
-            height="582"
-          />
-        </Link>
-        <button className="mobile" onClick={() => open('Menu')}>
-          <Icon name="menu" />
-          Menu
-        </button>
-        <nav aria-label="Primary">
-          <button aria-expanded={panel === 'Shop'} onClick={() => open('Shop')}>
-            Shop <Icon name="plus" />
+        <div className="holiday-ticker" role="region" aria-label="Seasonal announcements">
+          <div className="holiday-ticker-track">
+            <div className="holiday-ticker-group">{tickerItems}</div>
+            <div className="holiday-ticker-group holiday-ticker-clone" aria-hidden="true">
+              {tickerItems}
+            </div>
+          </div>
+        </div>
+        <header className="site-header">
+          <Link to="/" className="mark" aria-label="ChuChu Softies home">
+            <img
+              className="brand-logo"
+              src="/assets/aistudio/chuchu_softies_logo_backgroundless_2c2254bc.png"
+              alt="ChuChu Softies"
+              width="429"
+              height="582"
+            />
+          </Link>
+          <button className="mobile" onClick={() => open('Menu')}>
+            <Icon name="menu" />
+            Menu
           </button>
-          <Link to="/impact">Period Bank</Link>
-          <Link to="/about">About</Link>
-          <Link to="/contact">Contact</Link>
-        </nav>
-        <button className="search" onClick={() => open('Search')} aria-label="Search">
-          <Icon name="search" />
-          <span>Search</span>
-        </button>
-        <button className="bag" onClick={() => open('Bag')}>
-          Bag ({count})
-        </button>
-      </header>
+          <nav aria-label="Primary">
+            <button aria-expanded={panel === 'Shop'} onClick={() => open('Shop')}>
+              Shop <Icon name="plus" />
+            </button>
+            <Link to="/impact">Period Bank</Link>
+            <Link to="/about">About</Link>
+            <Link to="/contact">Contact</Link>
+          </nav>
+          <button className="search" onClick={() => open('Search')} aria-label="Search">
+            <Icon name="search" />
+            <span>Search</span>
+          </button>
+          <button className="bag" onClick={() => open('Bag')}>
+            Bag ({count})
+          </button>
+        </header>
+      </div>
       <main id="main" tabIndex={-1} ref={main}>
         <div key={location.pathname} className="page">
           <Outlet context={{ open, add, quickBuy, lines, total, hasUnpricedItems } satisfies Store} />
