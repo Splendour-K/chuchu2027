@@ -500,6 +500,24 @@ export const partners: Partner[] = [
     role: 'Startup backing & innovation ecosystem',
     logo: '/assets/partners/nobellum-logo.webp',
   },
+  {
+    name: 'CcHUB (Co-Creation Hub)',
+    shortLabel: 'CcHUB',
+    role: 'Mastercard x CcHUB Venture Fellowship 2026',
+    logo: '/assets/partners/cchub-logo.png',
+  },
+  {
+    name: 'Equitech Futures',
+    shortLabel: 'Equitech Futures',
+    role: 'Supporter & innovation ecosystem partner',
+    logo: '/assets/partners/equitech-futures-logo.svg',
+  },
+  {
+    name: 'Rise for the World UK',
+    shortLabel: 'Rise for the World UK',
+    role: 'Rise Impact Challenge UK 2026',
+    logo: '/assets/partners/rise-logo.svg',
+  },
 ]
 
 export const customerReviews = [
